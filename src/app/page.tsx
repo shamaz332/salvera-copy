@@ -1,65 +1,130 @@
-import Image from "next/image";
+import Link from "next/link";
+import { pillars, siteConfig } from "@/lib/site";
+import { getProducts } from "@/lib/products";
+import { IconCrown, IconDiamond, IconHanger } from "@/components/Icons";
+import { ParallaxImage } from "@/components/motion/ParallaxImage";
+import { Reveal } from "@/components/motion/Reveal";
+import { HoverScale } from "@/components/motion/HoverScale";
+import { HomeSplash } from "@/components/HomeSplash";
+import { ProductCard } from "@/components/ProductCard";
 
-export default function Home() {
+const icons = [IconCrown, IconHanger, IconDiamond];
+
+const featuredSlugs = [
+  "royal-blue-statement-jacket",
+  "amethyst-purple-jacket",
+  "crimson-garden-jacket",
+];
+
+export default async function Home() {
+  const products = await getProducts();
+  const featuredProducts = featuredSlugs
+    .map((slug) => products.find((p) => p.slug === slug))
+    .filter((p) => p !== undefined);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div>
+      <HomeSplash />
+
+      <section className="relative aspect-1200/896 w-full overflow-hidden bg-background md:aspect-auto md:h-[88vh] md:min-h-140">
+        <ParallaxImage
+          src="/images/hero/salvera-hero.jpeg"
+          alt="Salvéra signature embroidered jackets, styled on model and mannequin"
+          sizes="100vw"
+          preload
+          quality={85}
+          range={80}
+          fit="contain"
+          className="h-full w-full"
+          imageClassName="kenburns"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <div className="pointer-events-none absolute inset-0 bg-gold/6 mix-blend-soft-light" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/55 to-background/10" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-70" />
+
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-16 text-center md:pb-24">
+          <Reveal delay={0}>
+            <div className="h-px w-10 bg-gold/50" />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <h1 className="mt-6 font-serif text-5xl tracking-[0.12em] text-gold sm:text-6xl sm:tracking-[0.18em] md:text-7xl md:tracking-[0.22em]">
+              SALVÉRA
+            </h1>
+          </Reveal>
+          <Reveal delay={0.25}>
+            <p className="mt-6 text-sm tracking-wide-xl uppercase text-foreground">
+              {siteConfig.tagline}
+            </p>
+          </Reveal>
+          <Reveal delay={0.4}>
+            <p className="mt-3 max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
+              {siteConfig.statement}
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.55}>
+            <HoverScale className="mt-10 inline-block">
+              <Link
+                href="/collection"
+                className="inline-block border border-gold bg-gold px-10 py-4 text-xs tracking-wide-xl uppercase text-background transition-colors duration-300 hover:bg-gold-soft"
+              >
+                Explore Collection
+              </Link>
+            </HoverScale>
+          </Reveal>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="px-6 py-16 md:px-10 md:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="mx-auto max-w-xl text-center">
+            <h2 className="font-serif text-3xl tracking-wide-xl text-gold md:text-4xl">
+              SIGNATURE PIECES
+            </h2>
+            <p className="mt-4 text-sm text-muted">
+              A selection from the Heritage Élan Collection.
+            </p>
+          </Reveal>
+
+          <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3">
+            {featuredProducts.map((product, i) => (
+              <Reveal key={product.slug} delay={i * 0.1}>
+                <ProductCard product={product} />
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal delay={0.2} className="mt-14 text-center">
+            <HoverScale className="inline-block">
+              <Link
+                href="/collection"
+                className="inline-block border border-gold px-8 py-3 text-xs tracking-wide-xl uppercase text-gold transition-colors hover:bg-gold hover:text-background"
+              >
+                View Full Collection
+              </Link>
+            </HoverScale>
+          </Reveal>
         </div>
-      </main>
+      </section>
+
+      <section className="px-6 py-14 md:px-10">
+        <div className="mx-auto grid max-w-5xl gap-10 text-center sm:grid-cols-3">
+          {pillars.map((pillar, i) => {
+            const Icon = icons[i];
+            return (
+              <Reveal key={pillar.title} delay={i * 0.13}>
+                <div className="flex flex-col items-center gap-3">
+                  <Icon className="h-7 w-7 text-gold" />
+                  <h3 className="text-xs tracking-wide-xl uppercase text-foreground">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs text-muted">{pillar.subtitle}</p>
+                </div>
+              </Reveal>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

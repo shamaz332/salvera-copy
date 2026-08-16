@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(mkdir -p /tmp/claude-1000/-home-shamaz-Work-salvera/f975b457-d4d8-442e-a9bf-1040147a3a7f/scratchpad/shots2)",
+      "Bash(node screenshot2.mjs)",
+      "Bash(mkdir -p /tmp/claude-1000/-home-shamaz-Work-salvera/f975b457-d4d8-442e-a9bf-1040147a3a7f/scratchpad/shots3)"
+    ]
+  }
+}
