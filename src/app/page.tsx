@@ -26,15 +26,18 @@ export default async function Home() {
     <div>
       <HomeSplash />
 
-      <section className="relative aspect-1200/896 w-full overflow-hidden bg-background md:aspect-auto md:h-[88vh] md:min-h-140">
+      <section className="relative h-[92dvh] min-h-165 w-full overflow-hidden bg-background md:h-[88vh] md:min-h-140">
         <ParallaxImage
-          src="/images/hero/salvera-hero.jpeg"
-          alt="Salvéra signature embroidered jackets, styled on model and mannequin"
+          sources={[
+            { src: "/images/hero/salvera-hero-desktop.png", media: "(min-width: 768px)" },
+            { src: "/images/hero/salvera-hero-mobile.jpeg" },
+          ]}
+          alt="Salvéra models in signature embroidered jackets beneath a chandelier"
           sizes="100vw"
           preload
           quality={85}
           range={80}
-          fit="contain"
+          fit="cover"
           className="h-full w-full"
           imageClassName="kenburns"
         />
@@ -42,28 +45,41 @@ export default async function Home() {
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/55 to-background/10" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-70" />
 
-        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-16 text-center md:pb-24">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
           <Reveal delay={0}>
-            <div className="h-px w-10 bg-gold/50" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/60 font-serif text-lg text-gold sm:h-16 sm:w-16 sm:text-xl">
+              SV
+            </span>
           </Reveal>
-          <Reveal delay={0.1}>
-            <h1 className="mt-6 font-serif text-5xl tracking-[0.12em] text-gold sm:text-6xl sm:tracking-[0.18em] md:text-7xl md:tracking-[0.22em]">
+          <Reveal delay={0.15}>
+            <h1 className="mt-5 font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
               SALVÉRA
             </h1>
           </Reveal>
-          <Reveal delay={0.25}>
-            <p className="mt-6 text-sm tracking-wide-xl uppercase text-foreground">
+          <Reveal delay={0.3}>
+            <p className="mt-2 text-xs tracking-[0.4em] uppercase text-gold/80 sm:text-sm">
+              London
+            </p>
+          </Reveal>
+          <Reveal delay={0.45}>
+            <div className="mt-5 h-px w-10 bg-gold/50" />
+          </Reveal>
+          <Reveal delay={0.6}>
+            <p className="mt-5 font-serif text-base italic tracking-wide text-foreground sm:text-lg">
               {siteConfig.tagline}
             </p>
           </Reveal>
-          <Reveal delay={0.4}>
-            <p className="mt-3 max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-16 text-center md:pb-24">
+          <Reveal delay={0.75}>
+            <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
               {siteConfig.statement}
             </p>
           </Reveal>
 
-          <Reveal delay={0.55}>
-            <HoverScale className="mt-10 inline-block">
+          <Reveal delay={0.9}>
+            <HoverScale className="mt-8 inline-block">
               <Link
                 href="/collection"
                 className="inline-block border border-gold bg-gold px-10 py-4 text-xs tracking-wide-xl uppercase text-background transition-colors duration-300 hover:bg-gold-soft"

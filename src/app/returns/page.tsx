@@ -40,18 +40,6 @@ export default function ReturnsPage() {
           .
         </p>
 
-        <div className="mt-9 border border-gold/40 bg-surface p-5 text-sm leading-relaxed text-muted">
-          <strong className="text-foreground">Legal note — please review before launch.</strong>{" "}
-          UK consumers generally have a statutory 14-day right to cancel and
-          receive a full refund on standard, non-customised online purchases
-          under the Consumer Contracts Regulations 2013. The made-to-measure
-          carve-out above is fine, since bespoke goods are exempt — but a
-          blanket &ldquo;exchange only, no refunds&rdquo; policy for
-          ready-to-wear stock sizes likely isn&rsquo;t fully enforceable as
-          written. Recommend having a solicitor confirm this policy before
-          the site starts taking real orders.
-        </div>
-
         <p className="mt-9 text-sm leading-relaxed text-muted">
           {siteConfig.companyLegalName}, company no.{" "}
           {siteConfig.companyNumber}, {siteConfig.contactAddress}.

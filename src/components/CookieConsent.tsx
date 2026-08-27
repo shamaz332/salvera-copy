@@ -37,7 +37,7 @@ export function CookieConsent() {
                 onClick={rejectNonEssential}
                 className="border border-hairline px-5 py-2.5 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:border-gold hover:text-gold"
               >
-                Reject
+                Reject Non-Essential
               </button>
               <button
                 type="button"
@@ -47,14 +47,14 @@ export function CookieConsent() {
                 }}
                 className="text-xs tracking-wide-xl uppercase text-muted underline underline-offset-4 hover:text-gold"
               >
-                Manage Preferences
+                Cookie Settings
               </button>
               <button
                 type="button"
                 onClick={acceptAll}
                 className="border border-gold bg-gold px-5 py-2.5 text-xs tracking-wide-xl uppercase text-background transition-opacity hover:opacity-90"
               >
-                Accept
+                Accept All
               </button>
             </div>
           </div>

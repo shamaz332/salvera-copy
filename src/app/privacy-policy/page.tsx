@@ -26,15 +26,6 @@ export default function PrivacyPolicyPage() {
           PRIVACY POLICY
         </h1>
 
-        <div className="mt-8 border border-gold/40 bg-surface p-5 text-sm leading-relaxed text-muted">
-          <strong className="text-foreground">Placeholder — not yet legally reviewed.</strong>{" "}
-          This page lists the sections a UK GDPR-compliant privacy policy
-          needs. The actual wording should be drafted or checked by a
-          solicitor (or a service such as the ICO&rsquo;s own guidance) before
-          the site takes any customer orders or payment details, since this
-          covers real personal and payment data.
-        </div>
-
         <ol className="mt-9 space-y-4">
           {sections.map((section, i) => (
             <li key={section} className="text-sm text-foreground/90">

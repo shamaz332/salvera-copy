@@ -27,15 +27,6 @@ export default function TermsPage() {
           TERMS OF SERVICE
         </h1>
 
-        <div className="mt-8 border border-gold/40 bg-surface p-5 text-sm leading-relaxed text-muted">
-          <strong className="text-foreground">Placeholder — not yet legally reviewed.</strong>{" "}
-          This page lists the sections required for a UK online retailer,
-          including statutory rights under the Consumer Contracts
-          Regulations (the 14-day cancellation right). The wording should be
-          confirmed by a solicitor before the site goes live and starts
-          taking payment.
-        </div>
-
         <ol className="mt-9 space-y-4">
           {sections.map((section, i) => (
             <li key={section} className="text-sm text-foreground/90">

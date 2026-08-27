@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: SITE_URL,
     siteName: "SALVÉRA",
-    images: ["/images/hero/salvera-hero.jpeg"],
+    images: ["/images/hero/salvera-hero-desktop.png"],
     locale: "en_GB",
     type: "website",
   },
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: TITLE,
     description: DESCRIPTION,
-    images: ["/images/hero/salvera-hero.jpeg"],
+    images: ["/images/hero/salvera-hero-desktop.png"],
   },
 };
 

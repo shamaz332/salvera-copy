@@ -57,7 +57,7 @@ export function Footer() {
                 onClick={openPreferences}
                 className="text-sm text-muted transition-colors hover:text-gold"
               >
-                Manage Cookies
+                Cookie Settings
               </button>
             </li>
           </ul>
