@@ -1,27 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
-import { pillars, siteConfig } from "@/lib/site";
-import { getProducts } from "@/lib/products";
+import { designApproach, pillars, siteConfig } from "@/lib/site";
 import { IconCrown, IconDiamond, IconHanger } from "@/components/Icons";
 import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { Reveal } from "@/components/motion/Reveal";
 import { HoverScale } from "@/components/motion/HoverScale";
 import { HomeSplash } from "@/components/HomeSplash";
-import { ProductCard } from "@/components/ProductCard";
 
 const icons = [IconCrown, IconHanger, IconDiamond];
 
-const featuredSlugs = [
-  "royal-blue-statement-jacket",
-  "amethyst-purple-jacket",
-  "crimson-garden-jacket",
-];
-
-export default async function Home() {
-  const products = await getProducts();
-  const featuredProducts = featuredSlugs
-    .map((slug) => products.find((p) => p.slug === slug))
-    .filter((p) => p !== undefined);
-
+export default function Home() {
   return (
     <div>
       <HomeSplash />
@@ -46,13 +34,8 @@ export default async function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-70" />
 
         <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <Reveal delay={0}>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/60 font-serif text-lg text-gold sm:h-16 sm:w-16 sm:text-xl">
-              SV
-            </span>
-          </Reveal>
           <Reveal delay={0.15}>
-            <h1 className="mt-5 font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
+            <h1 className="font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
               SALVÉRA
             </h1>
           </Reveal>
@@ -91,38 +74,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="px-6 py-16 md:px-10 md:py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal className="mx-auto max-w-xl text-center">
-            <h2 className="font-serif text-3xl tracking-wide-xl text-gold md:text-4xl">
-              SIGNATURE PIECES
-            </h2>
-            <p className="mt-4 text-sm text-muted">
-              A selection from the Heritage Élan Collection.
-            </p>
-          </Reveal>
-
-          <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3">
-            {featuredProducts.map((product, i) => (
-              <Reveal key={product.slug} delay={i * 0.1}>
-                <ProductCard product={product} />
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal delay={0.2} className="mt-14 text-center">
-            <HoverScale className="inline-block">
-              <Link
-                href="/collection"
-                className="inline-block border border-gold px-8 py-3 text-xs tracking-wide-xl uppercase text-gold transition-colors hover:bg-gold hover:text-background"
-              >
-                View Full Collection
-              </Link>
-            </HoverScale>
-          </Reveal>
-        </div>
-      </section>
-
       <section className="px-6 py-14 md:px-10">
         <div className="mx-auto grid max-w-5xl gap-10 text-center sm:grid-cols-3">
           {pillars.map((pillar, i) => {
@@ -139,6 +90,44 @@ export default async function Home() {
               </Reveal>
             );
           })}
+        </div>
+      </section>
+
+      <section className="px-6 py-16 md:px-10 md:py-24">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2 md:gap-14 lg:gap-20">
+          <Reveal>
+            <div className="relative aspect-4/5 w-full overflow-hidden">
+              <Image
+                src="/images/hero/salvera-hero-tall.png"
+                alt="Salvéra signature embroidered jacket, detail of craftsmanship"
+                fill
+                sizes="(min-width: 768px) 45vw, 100vw"
+                className="object-cover object-top"
+              />
+            </div>
+          </Reveal>
+          <div>
+            <Reveal>
+              <h2 className="font-serif text-3xl tracking-wide-xl text-gold md:text-4xl">
+                CRAFTSMANSHIP
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-5 text-sm leading-relaxed text-muted">
+                {designApproach.body}
+              </p>
+            </Reveal>
+            <Reveal delay={0.2}>
+              <HoverScale className="mt-8 inline-block">
+                <Link
+                  href="/about"
+                  className="inline-block border border-gold px-8 py-3 text-xs tracking-wide-xl uppercase text-gold transition-colors hover:bg-gold hover:text-background"
+                >
+                  Our Story
+                </Link>
+              </HoverScale>
+            </Reveal>
+          </div>
         </div>
       </section>
     </div>
