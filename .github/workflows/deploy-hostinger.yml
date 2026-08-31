@@ -69,12 +69,27 @@ jobs:
         run: |
           set -e
 
+          # An empty required secret produces a confusing lftp parser error (e.g. `-p`
+          # given an empty value can end up swallowing the next flag) rather than a
+          # clear failure — check up front and name exactly what's missing.
+          missing=""
+          for var in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_REMOTE_DIR; do
+            if [ -z "${!var}" ]; then missing="$missing $var"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required secret(s):$missing — add them in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          : "${FTP_PORT:=21}"
+
+          # host:port as one argument (rather than a separate -p flag) avoids that
+          # empty-value parsing pitfall entirely.
           deploy_plain() {
-            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" -e "set cmd:fail-exit yes; set ftp:ssl-allow no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye"
+            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -e "set cmd:fail-exit yes; set ftp:ssl-allow no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye" "$FTP_SERVER:$FTP_PORT"
           }
 
           deploy_ftps() {
-            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_SERVER" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye"
+            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye" "$FTP_SERVER:$FTP_PORT"
           }
 
           echo "Trying plain FTP deploy..."
