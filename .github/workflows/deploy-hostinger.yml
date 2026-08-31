@@ -1,0 +1,62 @@
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Contentful/site-URL vars are needed here (not just at runtime) because product
+      # pages and the sitemap are statically generated during `next build`.
+      - name: Build
+        env:
+          CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
+          CONTENTFUL_ENVIRONMENT: ${{ secrets.CONTENTFUL_ENVIRONMENT }}
+          CONTENTFUL_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_ACCESS_TOKEN }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+        run: npm run build
+
+      # `output: "standalone"` (next.config.ts) produces a self-contained server with a
+      # pruned node_modules, but deliberately omits static assets — Next.js expects the
+      # deploy step to copy these in itself. It also copies the *full* package.json
+      # (including a "start": "next start" script that won't work here, since the
+      # pruned node_modules has no `next` CLI binary) — overwritten below to run the
+      # standalone server.js directly instead.
+      - name: Assemble standalone deployment bundle
+        run: |
+          cp -r public .next/standalone/public
+          mkdir -p .next/standalone/.next/static
+          cp -r .next/static/* .next/standalone/.next/static/
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('.next/standalone/package.json', 'utf8'));
+            pkg.scripts = { start: 'node server.js' };
+            fs.writeFileSync('.next/standalone/package.json', JSON.stringify(pkg, null, 2));
+          "
+          # Phusion Passenger (what Hostinger's Node.js app manager runs on) restarts an
+          # app when this file's mtime changes — best-effort auto-restart on every deploy.
+          # If Hostinger doesn't honor it, a manual "Restart" in hPanel is still needed.
+          mkdir -p .next/standalone/tmp
+          touch .next/standalone/tmp/restart.txt
+
+      - name: Deploy over FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./.next/standalone/
+          server-dir: ${{ secrets.FTP_REMOTE_DIR }}
