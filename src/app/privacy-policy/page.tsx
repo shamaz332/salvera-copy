@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/lib/site";
+import { privacyPolicyBody, siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — SALVÉRA",
   description: "How Salvéra collects, uses, and protects your personal data.",
 };
 
-const sections = [
-  "Who We Are",
-  "What Personal Data We Collect",
-  "How We Use Your Data",
-  "Legal Basis for Processing",
-  "How We Share Your Data",
-  "International Transfers",
-  "How Long We Keep Your Data",
-  "Your Rights Under UK GDPR",
-  "Contact & Complaints",
-];
+function ContactAddress() {
+  return (
+    <p className="mt-3 text-sm leading-relaxed text-muted">
+      {siteConfig.companyLegalName}
+      <br />
+      Company number: {siteConfig.companyNumber}
+      <br />
+      {siteConfig.contactAddress}
+    </p>
+  );
+}
 
 export default function PrivacyPolicyPage() {
   return (
@@ -25,19 +25,42 @@ export default function PrivacyPolicyPage() {
         <h1 className="font-serif text-4xl tracking-wide-xl text-gold md:text-5xl">
           PRIVACY POLICY
         </h1>
-
-        <ol className="mt-9 space-y-4">
-          {sections.map((section, i) => (
-            <li key={section} className="text-sm text-foreground/90">
-              <span className="text-gold">{i + 1}.</span> {section}
-            </li>
-          ))}
-        </ol>
-
-        <p className="mt-9 text-sm leading-relaxed text-muted">
-          Data controller: {siteConfig.companyLegalName}, company no.{" "}
-          {siteConfig.companyNumber}, {siteConfig.contactAddress}.
+        <p className="mt-4 text-xs tracking-wide-xl uppercase text-muted">
+          Last Updated: {privacyPolicyBody.lastUpdated}
         </p>
+
+        {privacyPolicyBody.sections.map((section, i) => (
+          <div key={section.heading} className="mt-9">
+            <h2 className="text-sm tracking-wide-xl uppercase text-foreground">
+              {i + 1}. {section.heading}
+            </h2>
+
+            {section.body.map((paragraph, j) => (
+              <p key={j} className="mt-3 text-sm leading-relaxed text-muted">
+                {paragraph}
+              </p>
+            ))}
+
+            {"address" in section && section.address && <ContactAddress />}
+
+            {"list" in section && section.list && (
+              <ul className="mt-3 list-disc space-y-2 pl-5">
+                {section.list.map((item) => (
+                  <li key={item} className="text-sm leading-relaxed text-muted">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {"after" in section &&
+              section.after?.map((paragraph, j) => (
+                <p key={j} className="mt-3 text-sm leading-relaxed text-muted">
+                  {paragraph}
+                </p>
+              ))}
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { designApproach, pillars, siteConfig } from "@/lib/site";
+import { pillars, siteConfig } from "@/lib/site";
 import { IconCrown, IconDiamond, IconHanger } from "@/components/Icons";
 import { ParallaxImage } from "@/components/motion/ParallaxImage";
 import { Reveal } from "@/components/motion/Reveal";
@@ -30,25 +29,35 @@ export default function Home() {
           imageClassName="kenburns"
         />
         <div className="pointer-events-none absolute inset-0 bg-gold/6 mix-blend-soft-light" />
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/55 to-background/10" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-70" />
+        {/* On mobile/tablet the title and CTA no longer sit over the middle of the
+            frame, so the mid-image darkening is eased there to keep the garments
+            clearly lit. Desktop keeps the original stronger mid-darkening, since
+            its title is still centered over the image. */}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/20 to-background/10 md:via-background/55" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-40 md:opacity-70" />
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+        {/* Below md, the mobile/tablet crop has models filling nearly the full
+            frame starting around the chandelier's candles (their hairline sits
+            at ~34% of the image height), so the title is pulled up into the
+            plain archway above the candles, with tighter spacing so it clears
+            even on short viewports where the hero falls back to its min-height.
+            At md+ it reverts to centered, matching the wider desktop crop. */}
+        <div className="absolute inset-x-0 top-0 flex flex-col items-center px-6 pt-8 text-center sm:pt-10 md:inset-0 md:justify-center md:pt-0">
           <Reveal delay={0.15}>
             <h1 className="font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
               SALVÉRA
             </h1>
           </Reveal>
           <Reveal delay={0.3}>
-            <p className="mt-2 text-xs tracking-[0.4em] uppercase text-gold/80 sm:text-sm">
+            <p className="mt-1 text-xs tracking-[0.4em] uppercase text-gold/80 sm:mt-2 sm:text-sm">
               London
             </p>
           </Reveal>
           <Reveal delay={0.45}>
-            <div className="mt-5 h-px w-10 bg-gold/50" />
+            <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
           </Reveal>
           <Reveal delay={0.6}>
-            <p className="mt-5 font-serif text-base italic tracking-wide text-foreground sm:text-lg">
+            <p className="mt-2 font-serif text-base italic tracking-wide text-foreground sm:mt-5 sm:text-lg">
               {siteConfig.tagline}
             </p>
           </Reveal>
@@ -90,44 +99,6 @@ export default function Home() {
               </Reveal>
             );
           })}
-        </div>
-      </section>
-
-      <section className="px-6 py-16 md:px-10 md:py-24">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2 md:gap-14 lg:gap-20">
-          <Reveal>
-            <div className="relative aspect-4/5 w-full overflow-hidden">
-              <Image
-                src="/images/hero/salvera-hero-tall.png"
-                alt="Salvéra signature embroidered jacket, detail of craftsmanship"
-                fill
-                sizes="(min-width: 768px) 45vw, 100vw"
-                className="object-cover object-top"
-              />
-            </div>
-          </Reveal>
-          <div>
-            <Reveal>
-              <h2 className="font-serif text-3xl tracking-wide-xl text-gold md:text-4xl">
-                CRAFTSMANSHIP
-              </h2>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <p className="mt-5 text-sm leading-relaxed text-muted">
-                {designApproach.body}
-              </p>
-            </Reveal>
-            <Reveal delay={0.2}>
-              <HoverScale className="mt-8 inline-block">
-                <Link
-                  href="/about"
-                  className="inline-block border border-gold px-8 py-3 text-xs tracking-wide-xl uppercase text-gold transition-colors hover:bg-gold hover:text-background"
-                >
-                  Our Story
-                </Link>
-              </HoverScale>
-            </Reveal>
-          </div>
         </div>
       </section>
     </div>

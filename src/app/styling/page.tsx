@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { stylingPhilosophy } from "@/lib/site";
+import { stylingPhilosophy, siteConfig, founderBio } from "@/lib/site";
 import { Reveal } from "@/components/motion/Reveal";
 import { HoverScale } from "@/components/motion/HoverScale";
 
@@ -27,16 +27,28 @@ export default function StylingPage() {
           </p>
         </Reveal>
 
-        <Reveal delay={0.12} className="mx-auto mt-12 max-w-xs">
-          <div className="relative aspect-3/4 overflow-hidden">
+        <Reveal delay={0.12} className="mx-auto mt-12 max-w-md">
+          <div className="relative aspect-4/5 overflow-hidden">
             <Image
-              src="/images/products/sv-106-royal-garnet-jacket.jpg"
-              alt="A Salvéra piece styled on mannequin"
+              src="/images/hero/salvera-hero-tall.png"
+              alt="Salvéra signature embroidered jacket, detail of craftsmanship"
               fill
-              sizes="(min-width: 768px) 20rem, 60vw"
-              className="object-cover"
+              sizes="(min-width: 768px) 28rem, 90vw"
+              className="object-cover object-top"
             />
           </div>
+        </Reveal>
+
+        <Reveal delay={0.18} className="mx-auto mt-14 max-w-xl">
+          <h3 className="text-xs tracking-wide-xl uppercase text-gold">
+            Meet Your Stylist
+          </h3>
+          <p className="mt-4 text-sm leading-relaxed text-muted">
+            {founderBio.paragraphs[4]}
+          </p>
+          <blockquote className="mt-6 border-l border-gold/50 pl-6 text-left text-base italic leading-relaxed text-foreground/90">
+            &ldquo;{siteConfig.designerQuote}&rdquo;
+          </blockquote>
         </Reveal>
 
         <Reveal delay={0.24}>
