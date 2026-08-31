@@ -1,16 +1,30 @@
 import type { NextConfig } from "next";
 
+// The Hostinger deploy workflow builds a static export (marketing/catalog pages
+// only — the plan has no Node.js hosting, so the API routes/checkout can't ship
+// there; see .github/workflows/deploy-hostinger.yml) by setting this env var.
+// Unset (the default, used by `npm run dev` and the Vercel deployment) keeps the
+// normal server build, where the API routes and next/image optimization work.
+const staticExport = process.env.HOSTINGER_STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
-  // Self-hosted on Hostinger via a plain Node process (not Vercel), so the build
-  // needs to produce a standalone server bundle with a pruned node_modules rather
-  // than relying on the full workspace + a platform-managed `next start`.
-  output: "standalone",
+  ...(staticExport
+    ? {
+        output: "export" as const,
+        // Apache serves a requested directory's index.html automatically, but has
+        // nothing to match a route with no file extension (e.g. `/about`) unless it
+        // resolves to an actual `about/index.html` — this makes Next export routes
+        // that way instead of flat `about.html` files.
+        trailingSlash: true,
+      }
+    : {}),
   turbopack: {
     root: __dirname,
   },
   images: {
     qualities: [75, 85],
     remotePatterns: [{ protocol: "https", hostname: "images.ctfassets.net" }],
+    unoptimized: staticExport,
   },
 };
 

@@ -22,39 +22,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # This Hostinger plan has no Node.js hosting (confirmed: no such option in
+      # hPanel), only plain file (FTP) hosting — so this ships a static export of
+      # the marketing/catalog pages instead of the full app. The API routes
+      # (Stripe checkout, order writes) can't be included at all: `next build` with
+      # `output: "export"` refuses to complete while they're present, since they
+      # need a live server to run. Moved out (not deleted) so the repo/Vercel are
+      # unaffected — checkout keeps working there.
+      - name: Exclude server-only routes from the static export
+        run: mv src/app/api /tmp/excluded-api
+
       # Contentful/site-URL vars are needed here (not just at runtime) because product
       # pages and the sitemap are statically generated during `next build`.
-      - name: Build
+      - name: Build static export
         env:
           CONTENTFUL_SPACE_ID: ${{ secrets.CONTENTFUL_SPACE_ID }}
           CONTENTFUL_ENVIRONMENT: ${{ secrets.CONTENTFUL_ENVIRONMENT }}
           CONTENTFUL_ACCESS_TOKEN: ${{ secrets.CONTENTFUL_ACCESS_TOKEN }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          HOSTINGER_STATIC_EXPORT: "1"
         run: npm run build
-
-      # `output: "standalone"` (next.config.ts) produces a self-contained server with a
-      # pruned node_modules, but deliberately omits static assets — Next.js expects the
-      # deploy step to copy these in itself. It also copies the *full* package.json
-      # (including a "start": "next start" script that won't work here, since the
-      # pruned node_modules has no `next` CLI binary) — overwritten below to run the
-      # standalone server.js directly instead. This app has no static export (`out/`):
-      # its API routes (Stripe checkout, order writes) need a live Node process.
-      - name: Assemble standalone deployment bundle
-        run: |
-          cp -r public .next/standalone/public
-          mkdir -p .next/standalone/.next/static
-          cp -r .next/static/* .next/standalone/.next/static/
-          node -e "
-            const fs = require('fs');
-            const pkg = JSON.parse(fs.readFileSync('.next/standalone/package.json', 'utf8'));
-            pkg.scripts = { start: 'node server.js' };
-            fs.writeFileSync('.next/standalone/package.json', JSON.stringify(pkg, null, 2));
-          "
-          # Phusion Passenger (what Hostinger's Node.js app manager runs on) restarts an
-          # app when this file's mtime changes — best-effort auto-restart on every deploy.
-          # If Hostinger doesn't honor it, a manual "Restart" in hPanel is still needed.
-          mkdir -p .next/standalone/tmp
-          touch .next/standalone/tmp/restart.txt
 
       - name: Install lftp
         run: sudo apt-get update && sudo apt-get install -y lftp
@@ -82,21 +69,42 @@ jobs:
           fi
           : "${FTP_PORT:=21}"
 
-          # host:port as one argument (rather than a separate -p flag) avoids that
-          # empty-value parsing pitfall entirely.
-          deploy_plain() {
-            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -e "set cmd:fail-exit yes; set ftp:ssl-allow no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye" "$FTP_SERVER:$FTP_PORT"
-          }
-
-          deploy_ftps() {
-            lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -e "set cmd:fail-exit yes; set ftp:ssl-allow yes; set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate no; set ftp:passive-mode true; set ftp:prefer-epsv false; set net:timeout 45; set net:max-retries 5; set net:reconnect-interval-base 5; set xfer:clobber true; mirror -R --only-newer --parallel=6 --no-perms ./.next/standalone/ \"$FTP_REMOTE_DIR\"; bye" "$FTP_SERVER:$FTP_PORT"
+          # Builds the lftp script line by line via printf (a heredoc's body/terminator
+          # can't be indented to match this YAML block scalar without breaking it) rather
+          # than a single -e string — easier to read/extend, and side-steps the quoting
+          # issues that came up with the CLI -p flag on empty values. `open -u ...` embeds
+          # credentials in the script rather than CLI flags for the same reason. `rm -rf`
+          # cleans up the previous (Node standalone bundle) deploy attempt's leftovers
+          # plus Hostinger's default placeholder page — harmless no-ops once that's
+          # already been cleared.
+          make_script() {
+            printf '%s\n' \
+              'set ftp:passive-mode true' \
+              'set ftp:prefer-epsv false' \
+              'set net:timeout 45' \
+              'set net:max-retries 5' \
+              'set net:reconnect-interval-base 5' \
+              'set xfer:clobber true' \
+              "$1" \
+              "open -u \"$FTP_USERNAME\",\"$FTP_PASSWORD\" \"$FTP_SERVER:$FTP_PORT\"" \
+              'set cmd:fail-exit no' \
+              'rm -rf .next' \
+              'rm -rf node_modules' \
+              'rm -rf public' \
+              'rm -rf tmp' \
+              'rm -f server.js' \
+              'rm -f package.json' \
+              'rm -f default.php' \
+              'set cmd:fail-exit yes' \
+              "mirror -R --only-newer --parallel=6 --no-perms ./out/ \"$FTP_REMOTE_DIR\"" \
+              'bye'
           }
 
           echo "Trying plain FTP deploy..."
-          if deploy_plain; then
+          if make_script 'set ftp:ssl-allow no' | lftp; then
             echo "Plain FTP deploy succeeded."
           else
             echo "Plain FTP failed, retrying with explicit FTPS..."
-            deploy_ftps
+            make_script $'set ftp:ssl-allow yes\nset ftp:ssl-force true\nset ftp:ssl-protect-data true\nset ssl:verify-certificate no' | lftp
             echo "FTPS deploy succeeded."
           fi
