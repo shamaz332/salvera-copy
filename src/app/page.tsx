@@ -36,50 +36,52 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/20 to-background/10 md:via-background/55" />
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-40 md:opacity-70" />
 
-        {/* Below md, the mobile/tablet crop has models filling nearly the full
-            frame starting around the chandelier's candles (their hairline sits
-            at ~34% of the image height), so the title is pulled up into the
-            plain archway above the candles, with tighter spacing so it clears
-            even on short viewports where the hero falls back to its min-height.
-            At md+ it reverts to centered, matching the wider desktop crop. */}
-        <div className="absolute inset-x-0 top-0 flex flex-col items-center px-6 pt-8 text-center sm:pt-10 md:inset-0 md:justify-center md:pt-0">
-          <Reveal delay={0.15}>
-            <h1 className="font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
-              SALVÉRA
-            </h1>
-          </Reveal>
-          <Reveal delay={0.3}>
-            <p className="mt-1 text-xs tracking-[0.4em] uppercase text-gold/80 sm:mt-2 sm:text-sm">
-              London
-            </p>
-          </Reveal>
-          <Reveal delay={0.45}>
-            <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
-          </Reveal>
-          <Reveal delay={0.6}>
-            <p className="mt-2 font-serif text-base italic tracking-wide text-foreground sm:mt-5 sm:text-lg">
-              {siteConfig.tagline}
-            </p>
-          </Reveal>
-        </div>
+        {/* Below md, all hero text clusters in one compact block near the bottom
+            (over the models' legs, not their faces or garments), leaving the
+            chandelier and the full figures unobstructed above it. At md+ this
+            wrapper drops out of layout (`contents`) so the two groups resume
+            their original independent positioning — title centered, statement/
+            CTA pinned near the bottom — matching the wider desktop crop. */}
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center pb-10 md:contents">
+          <div className="static flex flex-col items-center px-6 text-center md:absolute md:inset-0 md:justify-center">
+            <Reveal delay={0.15}>
+              <h1 className="font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
+                SALVÉRA
+              </h1>
+            </Reveal>
+            <Reveal delay={0.3}>
+              <p className="mt-1 text-xs tracking-[0.4em] uppercase text-gold/80 sm:mt-2 sm:text-sm">
+                London
+              </p>
+            </Reveal>
+            <Reveal delay={0.45}>
+              <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
+            </Reveal>
+            <Reveal delay={0.6}>
+              <p className="mt-2 font-serif text-base italic tracking-wide text-foreground sm:mt-5 sm:text-lg">
+                {siteConfig.tagline}
+              </p>
+            </Reveal>
+          </div>
 
-        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-16 text-center md:pb-24">
-          <Reveal delay={0.75}>
-            <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
-              {siteConfig.statement}
-            </p>
-          </Reveal>
+          <div className="static mt-3 flex flex-col items-center px-6 text-center md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:pb-16 lg:pb-24">
+            <Reveal delay={0.75}>
+              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
+                {siteConfig.statement}
+              </p>
+            </Reveal>
 
-          <Reveal delay={0.9}>
-            <HoverScale className="mt-8 inline-block">
-              <Link
-                href="/collection"
-                className="inline-block border border-gold bg-gold px-10 py-4 text-xs tracking-wide-xl uppercase text-background transition-colors duration-300 hover:bg-gold-soft"
-              >
-                Explore Collection
-              </Link>
-            </HoverScale>
-          </Reveal>
+            <Reveal delay={0.9}>
+              <HoverScale className="mt-4 inline-block md:mt-8">
+                <Link
+                  href="/collection"
+                  className="inline-block border border-gold bg-gold px-10 py-4 text-xs tracking-wide-xl uppercase text-background transition-colors duration-300 hover:bg-gold-soft"
+                >
+                  Explore Collection
+                </Link>
+              </HoverScale>
+            </Reveal>
+          </div>
         </div>
       </section>
 

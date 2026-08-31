@@ -83,6 +83,10 @@ export async function POST(request: Request) {
       client_reference_id: body.orderNumber,
       customer_email: body.customerEmail,
       metadata: { orderNumber: body.orderNumber },
+      // Explicit receipt_email guarantees Stripe emails the customer a payment
+      // receipt in live mode, independent of the account's email settings toggle.
+      // (Stripe never sends real receipt emails in test mode — that's by design.)
+      payment_intent_data: { receipt_email: body.customerEmail },
     });
 
     return NextResponse.json({ configured: true, url: session.url });
