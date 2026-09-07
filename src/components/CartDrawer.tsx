@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { useCart } from "@/context/CartContext";
+import { useCart, type CartLine } from "@/context/CartContext";
 import { HoverScale } from "@/components/motion/HoverScale";
 import { useDialogA11y } from "@/components/useDialogA11y";
 
@@ -23,8 +24,35 @@ export function CartButton() {
   );
 }
 
+/**
+ * Falls back to the product's swatch gradient the same way the collection cards do,
+ * so a piece still awaiting photography doesn't leave an empty hole in the bag.
+ */
+export function CartThumbnail({ line, className }: { line: CartLine; className?: string }) {
+  const box = `overflow-hidden border border-hairline ${className ?? "h-20 w-16"}`;
+
+  if (line.image) {
+    return (
+      <div className={`relative ${box}`}>
+        <Image src={line.image} alt="" fill sizes="64px" className="object-cover" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={box}
+      style={{
+        backgroundImage: `linear-gradient(135deg, ${line.swatch?.[0] ?? "#1b2350"}, ${
+          line.swatch?.[1] ?? "#c96a3a"
+        })`,
+      }}
+    />
+  );
+}
+
 export function CartDrawer() {
-  const { lines, isOpen, closeCart, removeLine, subtotal } = useCart();
+  const { lines, isOpen, closeCart, removeLine, setLineQuantity, subtotal } = useCart();
   const panelRef = useRef<HTMLElement>(null);
   useDialogA11y(panelRef, isOpen, closeCart);
 
@@ -70,26 +98,62 @@ export function CartDrawer() {
           ) : (
             <ul className="space-y-6">
               {lines.map((line) => (
-                <li
-                  key={`${line.slug}-${line.size}`}
-                  className="flex items-start justify-between gap-4"
-                >
-                  <div>
-                    <p className="text-sm text-foreground">{line.name}</p>
-                    <p className="mt-1 text-xs text-muted">
-                      Size: {line.size} · Qty: {line.quantity}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => removeLine(line.slug, line.size)}
-                      className="mt-2 text-xs text-muted underline underline-offset-2 hover:text-gold"
-                    >
-                      Remove
-                    </button>
+                <li key={`${line.slug}-${line.size}`} className="flex items-start gap-4">
+                  <Link
+                    href={`/collection/${line.slug}`}
+                    onClick={closeCart}
+                    className="shrink-0"
+                    aria-label={`View ${line.name}`}
+                  >
+                    <CartThumbnail line={line} />
+                  </Link>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm text-foreground">{line.name}</p>
+                      <p className="shrink-0 text-sm text-gold">
+                        £{(line.price * line.quantity).toFixed(2)}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-xs text-muted">Size: {line.size}</p>
+
+                    <div className="mt-3 flex items-center gap-3">
+                      <div className="flex items-center border border-hairline">
+                        <button
+                          type="button"
+                          onClick={() => setLineQuantity(line.slug, line.size, line.quantity - 1)}
+                          disabled={line.quantity <= 1}
+                          aria-label={`Decrease quantity of ${line.name}`}
+                          className="px-2.5 py-1 text-sm text-muted transition-colors hover:text-gold disabled:opacity-30 disabled:hover:text-muted"
+                        >
+                          −
+                        </button>
+                        <span
+                          aria-live="polite"
+                          className="min-w-7 text-center text-xs text-foreground"
+                        >
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setLineQuantity(line.slug, line.size, line.quantity + 1)}
+                          disabled={line.quantity >= 99}
+                          aria-label={`Increase quantity of ${line.name}`}
+                          className="px-2.5 py-1 text-sm text-muted transition-colors hover:text-gold disabled:opacity-30 disabled:hover:text-muted"
+                        >
+                          +
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeLine(line.slug, line.size)}
+                        className="text-xs text-muted underline underline-offset-2 hover:text-gold"
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm text-gold">
-                    £{(line.price * line.quantity).toFixed(2)}
-                  </p>
                 </li>
               ))}
             </ul>

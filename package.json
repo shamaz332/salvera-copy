@@ -7,11 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:contentful": "tsx --env-file=.env.local scripts/seed-contentful.ts"
+    "seed:contentful": "tsx --env-file=.env.local scripts/seed-contentful.ts",
+    "db:init": "tsx --env-file=.env.local scripts/init-mysql.ts",
+    "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts"
   },
   "dependencies": {
     "contentful-management": "^12.14.0",
     "motion": "^12.43.0",
+    "mysql2": "^3.24.2",
     "next": "16.2.12",
     "react": "19.2.4",
     "react-dom": "19.2.4",

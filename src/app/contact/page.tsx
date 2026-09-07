@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/lib/site";
+import { siteConfig, whatsappUrl } from "@/lib/site";
+import { IconWhatsApp } from "@/components/Icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { HoverScale } from "@/components/motion/HoverScale";
 
@@ -27,13 +28,16 @@ export default function ContactPage() {
           <div className="mt-10 flex flex-col items-center gap-8 sm:flex-row sm:justify-center sm:gap-16">
             <div>
               <p className="text-xs tracking-wide-xl uppercase text-foreground/80">
-                Phone
+                WhatsApp
               </p>
               <a
-                href={`tel:${siteConfig.phone.replace(/\s+/g, "")}`}
-                className="mt-2 block text-sm text-gold hover:underline"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-2 text-sm text-gold hover:underline"
               >
-                {siteConfig.phone}
+                <IconWhatsApp className="h-4 w-4" />
+                Message us
               </a>
             </div>
             <div>

@@ -16,7 +16,15 @@ export type CartLine = {
   price: number;
   size: string;
   quantity: number;
+  // Both optional: bags saved before thumbnails existed are still in localStorage,
+  // so the drawer has to render fine without either.
+  image?: string;
+  swatch?: readonly [string, string];
 };
+
+/** Guards against a hand-edited localStorage value or a stray click sending quantity somewhere silly. */
+const MIN_QUANTITY = 1;
+const MAX_QUANTITY = 99;
 
 type CartContextValue = {
   lines: CartLine[];
@@ -25,6 +33,7 @@ type CartContextValue = {
   closeCart: () => void;
   addLine: (line: Omit<CartLine, "quantity">) => void;
   removeLine: (slug: string, size: string) => void;
+  setLineQuantity: (slug: string, size: string, quantity: number) => void;
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
@@ -74,6 +83,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const setLineQuantity: CartContextValue["setLineQuantity"] = (slug, size, quantity) => {
+    const clamped = Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.round(quantity)));
+    setLines((prev) =>
+      prev.map((item) =>
+        item.slug === slug && item.size === size ? { ...item, quantity: clamped } : item
+      )
+    );
+  };
+
   const clearCart = () => setLines([]);
 
   const openCart = useCallback(() => setIsOpen(true), []);
@@ -97,6 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         closeCart,
         addLine,
         removeLine,
+        setLineQuantity,
         clearCart,
         itemCount,
         subtotal,

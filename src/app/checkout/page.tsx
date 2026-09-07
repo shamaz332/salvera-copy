@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useCart, type CartLine } from "@/context/CartContext";
+import { CartThumbnail } from "@/components/CartDrawer";
 import { Reveal } from "@/components/motion/Reveal";
 import { HoverScale } from "@/components/motion/HoverScale";
 
@@ -19,7 +20,7 @@ const UK_POSTCODE_PATTERN =
 
 // Remembers the order created for the current bag across a Stripe redirect, so
 // cancelling and retrying with the same bag reuses one order instead of leaving an
-// "unpaid" duplicate behind in Contentful every time.
+// "unpaid" duplicate behind in MySQL every time.
 const PENDING_ORDER_KEY = "salvera-pending-order";
 
 type PendingOrder = { orderNumber: string; signature: string };
@@ -254,16 +255,17 @@ function CheckoutForm() {
           </p>
         ) : (
           <>
-            <ul className="mt-10 space-y-3 text-left">
+            <ul className="mt-10 space-y-4 text-left">
               {lines.map((line) => (
                 <li
                   key={`${line.slug}-${line.size}`}
-                  className="flex justify-between border-b border-hairline pb-3 text-sm"
+                  className="flex items-center gap-4 border-b border-hairline pb-4 text-sm"
                 >
-                  <span className="text-foreground/90">
+                  <CartThumbnail line={line} className="h-16 w-12 shrink-0" />
+                  <span className="flex-1 text-foreground/90">
                     {line.name} ({line.size}) × {line.quantity}
                   </span>
-                  <span className="text-gold">
+                  <span className="shrink-0 text-gold">
                     £{(line.price * line.quantity).toFixed(2)}
                   </span>
                 </li>

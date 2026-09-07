@@ -29,12 +29,11 @@ export default function Home() {
           imageClassName="kenburns"
         />
         <div className="pointer-events-none absolute inset-0 bg-gold/6 mix-blend-soft-light" />
-        {/* On mobile/tablet the title and CTA no longer sit over the middle of the
-            frame, so the mid-image darkening is eased there to keep the garments
-            clearly lit. Desktop keeps the original stronger mid-darkening, since
-            its title is still centered over the image. */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/20 to-background/10 md:via-background/55" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_50%,var(--background)_105%)] opacity-40 md:opacity-70" />
+        {/* Enough darkening at the bottom to keep the statement and CTA legible,
+            but the mid-frame is left largely clear so the garments and chandelier
+            read at full brightness. */}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/10 to-transparent md:via-background/25" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_60%,var(--background)_110%)] opacity-25 md:opacity-40" />
 
         {/* Below md, all hero text clusters in one compact block near the bottom
             (over the models' legs, not their faces or garments), leaving the
@@ -58,7 +57,7 @@ export default function Home() {
               <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
             </Reveal>
             <Reveal delay={0.6}>
-              <p className="mt-2 font-serif text-base italic tracking-wide text-foreground sm:mt-5 sm:text-lg">
+              <p className="mt-2 font-serif text-base italic tracking-wide text-white sm:mt-5 sm:text-lg">
                 {siteConfig.tagline}
               </p>
             </Reveal>
@@ -66,7 +65,7 @@ export default function Home() {
 
           <div className="static mt-3 flex flex-col items-center px-6 text-center md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:pb-16 lg:pb-24">
             <Reveal delay={0.75}>
-              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/70 sm:max-w-sm">
+              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-white sm:max-w-sm">
                 {siteConfig.statement}
               </p>
             </Reveal>

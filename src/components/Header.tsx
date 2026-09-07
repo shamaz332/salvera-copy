@@ -1,17 +1,28 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
 import { Logo } from "./Logo";
 import { CartButton } from "./CartDrawer";
 import { navLinks } from "@/lib/site";
 import { IconClose, IconMenu } from "./Icons";
 import { useDialogA11y } from "./useDialogA11y";
+import { logoutAction } from "@/app/actions/auth";
+
+type SessionUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "customer" | "admin";
+};
 
 export function Header() {
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState<SessionUser | null | undefined>(undefined);
+  const pathname = usePathname();
   const lastY = useRef(0);
   const menuRef = useRef<HTMLElement>(null);
   const { scrollY } = useScroll();
@@ -30,6 +41,59 @@ export function Header() {
 
   const closeMenu = () => setMenuOpen(false);
   useDialogA11y(menuRef, menuOpen, closeMenu);
+
+  useEffect(() => {
+    // Header lives in the root layout and isn't remounted by client-side route
+    // changes, so re-checking on every pathname change is what picks up a fresh
+    // session right after signing in or out (both land here via a redirect, not
+    // a full page load).
+    let cancelled = false;
+
+    fetch("/api/auth/me")
+      .then((res) => res.json().catch(() => null))
+      .then((body) => {
+        if (!cancelled) {
+          setUser(body?.user ?? null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUser(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
+  const authLink = user ? (
+    <div className="flex items-center gap-4">
+      <Link
+        href={user.role === "admin" ? "/admin" : "/account"}
+        prefetch={false}
+        className="text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+      >
+        {user.role === "admin" ? "Dashboard" : "Account"}
+      </Link>
+      <form action={logoutAction}>
+        <button
+          type="submit"
+          className="text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+        >
+          Sign Out
+        </button>
+      </form>
+    </div>
+  ) : (
+    <Link
+      href="/login"
+      prefetch={false}
+      className="text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+    >
+      Sign In
+    </Link>
+  );
 
   return (
     <>
@@ -51,20 +115,27 @@ export function Header() {
             <Logo />
           </div>
 
-          <nav className="hidden items-center gap-9 lg:flex">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="group relative py-1 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
-              >
-                {link.label}
-                <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-gold transition-transform duration-300 ease-out group-hover:scale-x-100" />
-              </Link>
-            ))}
-          </nav>
+          <div className="hidden items-center gap-8 lg:flex">
+            <nav className="flex items-center gap-9">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="group relative py-1 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                >
+                  {link.label}
+                  <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-gold transition-transform duration-300 ease-out group-hover:scale-x-100" />
+                </Link>
+              ))}
+            </nav>
+            {authLink}
+            <CartButton />
+          </div>
 
-          <CartButton />
+          <div className="flex items-center gap-4 lg:hidden">
+            {authLink}
+            <CartButton />
+          </div>
         </div>
       </motion.header>
 
@@ -113,6 +184,38 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
+            <div className="mt-2 border-t border-hairline pt-2">
+              {user ? (
+                <>
+                  <Link
+                    href={user.role === "admin" ? "/admin" : "/account"}
+        prefetch={false}
+                    onClick={closeMenu}
+                    className="block px-4 py-3.5 text-sm tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                  >
+                    {user.role === "admin" ? "Dashboard" : "Account"}
+                  </Link>
+                  <form action={logoutAction}>
+                    <button
+                      type="submit"
+                      onClick={closeMenu}
+                      className="w-full px-4 py-3.5 text-left text-sm tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                    >
+                      Sign Out
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <Link
+                  href="/login"
+      prefetch={false}
+                  onClick={closeMenu}
+                  className="block px-4 py-3.5 text-sm tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                >
+                  Sign In
+                </Link>
+              )}
+            </div>
           </nav>
         </aside>
       </div>

@@ -1,0 +1,184 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { sendOrderDispatchedEmail } from "@/lib/mailer";
+import { isOrderStatus, updateOrderStatus } from "@/lib/orders";
+import {
+  createContentfulProduct,
+  deleteContentfulProduct,
+  updateContentfulProduct,
+  type ProductInput,
+} from "@/lib/contentful-admin";
+
+export type ProductFormState = {
+  error: string | null;
+};
+
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+
+function fail(message: string): ProductFormState {
+  return { error: message };
+}
+
+function parseSizes(rawSizes: string): string[] {
+  return rawSizes
+    .split(",")
+    .map((size) => size.trim())
+    .filter(Boolean);
+}
+
+/** Shared by create and update: returns the parsed input, or the error state to render. */
+async function parseProductForm(
+  formData: FormData
+): Promise<{ input: ProductInput } | { error: ProductFormState }> {
+  const slug = String(formData.get("slug") ?? "").trim();
+  const sku = String(formData.get("sku") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const price = Number(formData.get("price") ?? 0);
+  const sizes = parseSizes(String(formData.get("sizes") ?? ""));
+  const description = String(formData.get("description") ?? "").trim();
+  const swatchStart = String(formData.get("swatchStart") ?? "").trim();
+  const swatchEnd = String(formData.get("swatchEnd") ?? "").trim();
+  const imageFile = formData.get("image");
+
+  if (!slug || !sku || !name || !description) {
+    return { error: fail("Fill in the required product fields.") };
+  }
+
+  if (!Number.isFinite(price) || price <= 0) {
+    return { error: fail("Enter a valid product price.") };
+  }
+
+  if (sizes.length === 0) {
+    return { error: fail("Add at least one size, separated by commas.") };
+  }
+
+  if (!swatchStart || !swatchEnd) {
+    return { error: fail("Provide both swatch colors.") };
+  }
+
+  let image: ProductInput["image"];
+  if (imageFile instanceof File && imageFile.size > 0) {
+    if (!imageFile.type.startsWith("image/")) {
+      return { error: fail("The product image must be an image file.") };
+    }
+    // Kept under the server action body limit in next.config.ts, so an oversized
+    // photo gets this message instead of an opaque request failure.
+    if (imageFile.size > MAX_IMAGE_BYTES) {
+      return { error: fail("The product image must be 6MB or smaller.") };
+    }
+    image = {
+      buffer: Buffer.from(await imageFile.arrayBuffer()),
+      contentType: imageFile.type,
+      fileName: imageFile.name || `${slug}.jpg`,
+    };
+  }
+
+  return {
+    input: { slug, sku, name, price, sizes, description, swatchStart, swatchEnd, image },
+  };
+}
+
+export async function createProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const parsed = await parseProductForm(formData);
+  if ("error" in parsed) return parsed.error;
+
+  await createContentfulProduct(parsed.input);
+
+  redirect("/admin?product=created");
+}
+
+export async function updateProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const entryId = String(formData.get("entryId") ?? "").trim();
+  if (!entryId) {
+    return fail("Missing product reference — reopen the product and try again.");
+  }
+
+  const parsed = await parseProductForm(formData);
+  if ("error" in parsed) return parsed.error;
+
+  await updateContentfulProduct(entryId, parsed.input);
+
+  redirect("/admin?product=updated");
+}
+
+export async function deleteProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const entryId = String(formData.get("entryId") ?? "").trim();
+  if (!entryId) {
+    return fail("Missing product reference — reopen the product and try again.");
+  }
+
+  await deleteContentfulProduct(entryId);
+
+  redirect("/admin?product=deleted");
+}
+
+export type OrderStatusState = {
+  error: string | null;
+  message: string | null;
+};
+
+export async function updateOrderStatusAction(
+  _prevState: OrderStatusState,
+  formData: FormData
+): Promise<OrderStatusState | never> {
+  await requireUser("admin");
+
+  const orderNumber = String(formData.get("orderNumber") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
+
+  if (!orderNumber) {
+    return { error: "Missing order reference.", message: null };
+  }
+
+  if (!isOrderStatus(status)) {
+    return { error: "Pick a valid order status.", message: null };
+  }
+
+  const previous = await updateOrderStatus(orderNumber, status);
+  if (!previous) {
+    return { error: "That order no longer exists.", message: null };
+  }
+
+  // Only on the transition into "dispatched", so re-saving the same status (or
+  // correcting a later one back) doesn't email the customer twice.
+  let outcome = "order=updated";
+  if (status === "dispatched" && previous.status !== "dispatched") {
+    try {
+      await sendOrderDispatchedEmail({
+        to: previous.customerEmail,
+        name: previous.customerName,
+        orderNumber: previous.orderNumber,
+        shippingAddress: previous.shippingAddress,
+      });
+      outcome = "order=dispatched";
+    } catch (err) {
+      console.error(`Failed to send dispatch email for ${orderNumber}`, err);
+      outcome = "order=dispatched-nomail";
+    }
+  }
+
+  revalidatePath("/account");
+
+  // Redirect rather than returning a message: the re-render that comes back with a
+  // plain action result was arriving with the pre-save status, which snapped the
+  // picker back to the old value. A redirect re-renders /admin from live data.
+  redirect(`/admin?${outcome}`);
+}

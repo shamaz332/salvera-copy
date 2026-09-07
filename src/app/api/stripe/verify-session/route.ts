@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
+import { getOrderByNumber, markOrderPaid } from "@/lib/orders";
 
 // Confirms payment directly with Stripe rather than trusting the client-supplied
 // `order` query param the checkout page redirects back with — the session_id round
@@ -13,6 +14,14 @@ export async function GET(request: Request) {
   try {
     const session = await getStripeClient().checkout.sessions.retrieve(sessionId);
     const paid = session.payment_status === "paid";
+
+    if (paid && session.client_reference_id) {
+      const order = await getOrderByNumber(session.client_reference_id);
+      if (order && order.paymentStatus !== "paid") {
+        await markOrderPaid(session.client_reference_id, session.id);
+      }
+    }
+
     return NextResponse.json({
       paid,
       orderNumber: paid ? (session.client_reference_id ?? null) : null,

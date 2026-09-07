@@ -12,10 +12,15 @@ export const siteConfig = {
   // Correspondence address on file at Companies House for the director — confirm this
   // is the intended trading/contact address before it goes live on Contact/legal pages.
   contactAddress: "111a Burnt Oak Broadway, Edgware, England, HA8 5EN",
-  phone: "+44 7984 333392",
+  // Kept for the WhatsApp deep link only — the number itself is deliberately not
+  // rendered anywhere on the site; customers reach us through WhatsApp instead.
+  whatsappNumber: "447984333392",
   email: "info@salveradesignlondon.com",
   stylingEmail: "concierge@salvera.com",
 } as const;
+
+/** wa.me deep link — opens the WhatsApp app on mobile, WhatsApp Web on desktop. */
+export const whatsappUrl = `https://wa.me/${siteConfig.whatsappNumber}`;
 
 export const navLinks = [
   { label: "Home", href: "/" },

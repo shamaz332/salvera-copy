@@ -1,5 +1,38 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Environment
+
+For the auth, sessions, and order dashboard, set `DATABASE_URL` to your remote MySQL connection string. The app also expects the existing Contentful and Stripe environment variables for catalog and payments.
+
+## Database Setup
+
+Run the schema bootstrap once against your MySQL database:
+
+```bash
+npm run db:init
+```
+
+Then create the first admin account by setting `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `.env.local`, and run:
+
+```bash
+npm run seed:admin
+```
+
+That admin account can sign in on `/login` and open the dashboard at `/admin`.
+
+## Email Setup
+
+Password reset codes are sent through SMTP. Add these environment variables before using the reset flow:
+
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USER`
+- `SMTP_PASSWORD`
+- `SMTP_FROM` (optional, defaults to `SMTP_USER`)
+- `SMTP_SECURE` (`true` or `false`)
+
+If you are using Hostinger mail, connect these values to your mailbox credentials and keep the transport restricted to your production domain.
+
 ## Getting Started
 
 First, run the development server:

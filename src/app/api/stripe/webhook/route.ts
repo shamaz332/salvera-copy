@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getStripeClient, requireWebhookSecret } from "@/lib/stripe";
-import { getManagementClient } from "@/lib/contentful";
+import { markOrderPaid } from "@/lib/orders";
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
@@ -25,18 +25,8 @@ export async function POST(request: Request) {
 
     if (orderNumber) {
       try {
-        const client = getManagementClient();
-        const { items } = await client.entry.getMany({
-          query: { content_type: "order", "fields.orderNumber": orderNumber, limit: 1 },
-        });
-        const entry = items[0];
-
-        if (entry) {
-          entry.fields.paymentStatus = { "en-US": "paid" };
-          entry.fields.stripeSessionId = { "en-US": session.id };
-          const updated = await client.entry.update({ entryId: entry.sys.id }, entry);
-          await client.entry.publish({ entryId: updated.sys.id }, updated);
-        } else {
+        const updated = await markOrderPaid(orderNumber, session.id);
+        if (!updated) {
           console.error(`Stripe webhook: no order found for orderNumber ${orderNumber}`);
         }
       } catch (err) {

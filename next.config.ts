@@ -21,6 +21,13 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  experimental: {
+    serverActions: {
+      // Default is 1MB, too small for a product photo uploaded from the admin
+      // dashboard (see src/app/actions/admin.ts createProductAction).
+      bodySizeLimit: "8mb",
+    },
+  },
   images: {
     qualities: [75, 85],
     remotePatterns: [{ protocol: "https", hostname: "images.ctfassets.net" }],

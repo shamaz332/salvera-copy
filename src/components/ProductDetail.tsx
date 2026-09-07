@@ -19,6 +19,8 @@ export function ProductDetail({ product }: { product: Product }) {
       name: product.name,
       price: product.price,
       size,
+      image: product.image,
+      swatch: product.swatch,
     });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 2000);
