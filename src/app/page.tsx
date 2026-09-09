@@ -29,11 +29,11 @@ export default function Home() {
           imageClassName="kenburns"
         />
         <div className="pointer-events-none absolute inset-0 bg-gold/6 mix-blend-soft-light" />
-        {/* Enough darkening at the bottom to keep the statement and CTA legible,
-            but the mid-frame is left largely clear so the garments and chandelier
-            read at full brightness. */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background via-background/10 to-transparent md:via-background/25" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_60%,var(--background)_110%)] opacity-25 md:opacity-40" />
+        {/* Only a light wash at the very bottom — just enough to seat the statement
+            and CTA against the image without dimming the lower half of the frame.
+            Same treatment on every breakpoint. */}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-background/45 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_130%_85%_at_50%_35%,transparent_65%,var(--background)_115%)] opacity-20 md:opacity-30" />
 
         {/* Below md, all hero text clusters in one compact block near the bottom
             (over the models' legs, not their faces or garments), leaving the
@@ -57,7 +57,7 @@ export default function Home() {
               <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
             </Reveal>
             <Reveal delay={0.6}>
-              <p className="mt-2 font-serif text-base italic tracking-wide text-white sm:mt-5 sm:text-lg">
+              <p className="mt-2 font-serif text-base italic tracking-wide text-gold sm:mt-5 sm:text-lg">
                 {siteConfig.tagline}
               </p>
             </Reveal>
@@ -65,7 +65,7 @@ export default function Home() {
 
           <div className="static mt-3 flex flex-col items-center px-6 text-center md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:pb-16 lg:pb-24">
             <Reveal delay={0.75}>
-              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-white sm:max-w-sm">
+              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-gold/80 sm:max-w-sm">
                 {siteConfig.statement}
               </p>
             </Reveal>
@@ -84,19 +84,25 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-6 py-14 md:px-10">
-        <div className="mx-auto grid max-w-5xl gap-10 text-center sm:grid-cols-3">
+      <section className="px-6 py-10 md:px-10">
+        <div className="mx-auto max-w-5xl text-center">
           {pillars.map((pillar, i) => {
             const Icon = icons[i];
             return (
               <Reveal key={pillar.title} delay={i * 0.13}>
-                <div className="flex flex-col items-center gap-3">
-                  <Icon className="h-7 w-7 text-gold" />
-                  <h3 className="text-xs tracking-wide-xl uppercase text-foreground">
+                <Link
+                  href={pillar.href}
+                  className="group flex flex-col items-center gap-3"
+                >
+                  <Icon className="h-7 w-7 text-gold transition-opacity group-hover:opacity-80" />
+                  {/* Same gold pairing as the hero's SALVÉRA / London lockup. */}
+                  <h3 className="text-xs tracking-wide-xl uppercase text-gold">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs text-muted">{pillar.subtitle}</p>
-                </div>
+                  <p className="text-xs text-gold/80 transition-colors group-hover:text-gold">
+                    {pillar.subtitle}
+                  </p>
+                </Link>
               </Reveal>
             );
           })}

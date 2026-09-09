@@ -45,16 +45,9 @@ export const footerLinks = {
 
 export const pillars = [
   {
-    title: "Signature Designs",
-    subtitle: "Timeless Craftsmanship",
-  },
-  {
     title: "Personal Styling",
     subtitle: "Looks Curated for You",
-  },
-  {
-    title: "Luxury Experience",
-    subtitle: "Distinction in Every Detail",
+    href: "/styling",
   },
 ] as const;
 

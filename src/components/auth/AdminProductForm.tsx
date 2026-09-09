@@ -109,6 +109,75 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
   );
 }
 
+function GalleryField({ currentUrls }: { currentUrls: string[] }) {
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previews]);
+
+  const shown = previews.length > 0 ? previews : currentUrls;
+
+  return (
+    <div className="md:col-span-2">
+      <label className={labelClassName} htmlFor="gallery">
+        Gallery Images (optional)
+      </label>
+      <p className="mt-1.5 text-xs text-muted">
+        Extra views shown as thumbnails under the main photo. Choosing files replaces the
+        whole gallery; leave empty to keep the current one.
+      </p>
+      <div className="mt-2 flex items-center gap-4">
+        {shown.length > 0 && (
+          <div className="flex shrink-0 gap-2">
+            {shown.slice(0, 4).map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element -- object URL preview / remote Contentful asset
+              <img key={src} src={src} alt="" className="h-16 w-12 border border-hairline object-cover" />
+            ))}
+            {shown.length > 4 && (
+              <span className="self-center text-xs text-muted">+{shown.length - 4}</span>
+            )}
+          </div>
+        )}
+        <div className="flex flex-1 items-center gap-3 border border-hairline py-1.5 pl-1.5 pr-4">
+          <label
+            htmlFor="gallery"
+            className="cursor-pointer whitespace-nowrap border border-gold bg-gold px-4 py-2 text-xs tracking-wide-xl uppercase text-background transition-opacity hover:opacity-90"
+          >
+            Choose Files
+          </label>
+          <span className="truncate text-sm text-muted">
+            {count > 0
+              ? `${count} file${count === 1 ? "" : "s"} selected`
+              : currentUrls.length > 0
+                ? `Keeping ${currentUrls.length} current image${currentUrls.length === 1 ? "" : "s"}`
+                : "No files chosen"}
+          </span>
+        </div>
+      </div>
+      <input
+        id="gallery"
+        name="gallery"
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          setCount(files.length);
+          setPreviews((prev) => {
+            prev.forEach((url) => URL.revokeObjectURL(url));
+            return files.map((f) => URL.createObjectURL(f));
+          });
+        }}
+        className="sr-only"
+      />
+    </div>
+  );
+}
+
 export function AdminProductForm({ product }: { product?: AdminProduct }) {
   const isEdit = Boolean(product);
   const [state, formAction, pending] = useActionState(
@@ -174,6 +243,7 @@ export function AdminProductForm({ product }: { product?: AdminProduct }) {
         defaultValue={product?.swatchEnd}
       />
       <ImageField currentImageUrl={product?.imageUrl} />
+      <GalleryField currentUrls={product?.galleryUrls ?? []} />
 
       {state.error && <div className="md:col-span-2"><AuthAlert tone="error">{state.error}</AuthAlert></div>}
 

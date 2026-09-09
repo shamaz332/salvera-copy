@@ -11,7 +11,11 @@ import { HoverScale } from "@/components/motion/HoverScale";
 export function ProductDetail({ product }: { product: Product }) {
   const [size, setSize] = useState(product.sizes[0]);
   const [justAdded, setJustAdded] = useState(false);
+  const [activeImage, setActiveImage] = useState(0);
   const { addLine } = useCart();
+
+  const images = product.images;
+  const shown = images[activeImage] ?? images[0];
 
   const handleAdd = () => {
     addLine({
@@ -28,37 +32,75 @@ export function ProductDetail({ product }: { product: Product }) {
 
   return (
     <div className="grid gap-12 md:grid-cols-2 md:gap-16">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="relative aspect-3/4 overflow-hidden"
-      >
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(min-width: 768px) 50vw, 100vw"
-            preload
-            className="object-cover"
-          />
-        ) : (
-          <div
-            className="flex h-full items-end justify-center p-4"
-            style={{
-              backgroundImage: `linear-gradient(165deg, ${product.swatch[0]}, ${product.swatch[1]})`,
-            }}
-          >
-            <span className="pb-4 text-center text-[10px] tracking-wide-xl uppercase text-white/60">
-              Photography Pending
-            </span>
+      <div>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="relative aspect-3/4 overflow-hidden"
+        >
+          {shown ? (
+            <Image
+              key={shown}
+              src={shown}
+              alt={
+                images.length > 1
+                  ? `${product.name} — view ${activeImage + 1} of ${images.length}`
+                  : product.name
+              }
+              fill
+              sizes="(min-width: 768px) 50vw, 100vw"
+              preload
+              className="object-cover"
+            />
+          ) : (
+            <div
+              className="flex h-full items-end justify-center p-4"
+              style={{
+                backgroundImage: `linear-gradient(165deg, ${product.swatch[0]}, ${product.swatch[1]})`,
+              }}
+            >
+              <span className="pb-4 text-center text-[10px] tracking-wide-xl uppercase text-white/60">
+                Photography Pending
+              </span>
+            </div>
+          )}
+          <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] truncate text-[10px] tracking-wide-xl uppercase text-white/70">
+            {product.sku}
+          </span>
+        </motion.div>
+
+        {/* Only a gallery once there's more than one shot — a single-image product
+            keeps the page exactly as it was. */}
+        {images.length > 1 && (
+          <div className="mt-3 grid grid-cols-5 gap-3">
+            {images.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                onClick={() => setActiveImage(i)}
+                aria-label={`Show view ${i + 1} of ${images.length}`}
+                aria-current={i === activeImage}
+                className={`relative aspect-3/4 overflow-hidden border transition-colors ${
+                  i === activeImage
+                    ? "border-gold"
+                    : "border-hairline hover:border-gold/60"
+                }`}
+              >
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes="(min-width: 768px) 10vw, 20vw"
+                  className={`object-cover transition-opacity ${
+                    i === activeImage ? "opacity-100" : "opacity-70 hover:opacity-100"
+                  }`}
+                />
+              </button>
+            ))}
           </div>
         )}
-        <span className="absolute left-4 top-4 max-w-[calc(100%-2rem)] truncate text-[10px] tracking-wide-xl uppercase text-white/70">
-          {product.sku}
-        </span>
-      </motion.div>
+      </div>
 
       <div>
         <Reveal delay={0.08}>

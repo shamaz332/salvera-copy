@@ -59,6 +59,25 @@ async function parseProductForm(
     return { error: fail("Provide both swatch colors.") };
   }
 
+  const galleryFiles = formData
+    .getAll("gallery")
+    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+
+  const gallery: ProductInput["gallery"] = [];
+  for (const file of galleryFiles) {
+    if (!file.type.startsWith("image/")) {
+      return { error: fail("Every gallery image must be an image file.") };
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      return { error: fail(`"${file.name}" is larger than 6MB.`) };
+    }
+    gallery.push({
+      buffer: Buffer.from(await file.arrayBuffer()),
+      contentType: file.type,
+      fileName: file.name || `${slug}-gallery.jpg`,
+    });
+  }
+
   let image: ProductInput["image"];
   if (imageFile instanceof File && imageFile.size > 0) {
     if (!imageFile.type.startsWith("image/")) {
@@ -77,7 +96,18 @@ async function parseProductForm(
   }
 
   return {
-    input: { slug, sku, name, price, sizes, description, swatchStart, swatchEnd, image },
+    input: {
+      slug,
+      sku,
+      name,
+      price,
+      sizes,
+      description,
+      swatchStart,
+      swatchEnd,
+      image,
+      gallery: gallery.length > 0 ? gallery : undefined,
+    },
   };
 }
 
