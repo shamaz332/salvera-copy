@@ -8,7 +8,6 @@ export const siteConfig = {
     "I design and style with intention. The right fabric, the right detail, and the right styling can completely change how a person feels and is seen. My goal is always elegance with confidence.",
   companyLegalName: "SALVERA LTD",
   companyNumber: "16891544",
-  companyDirector: "Saleha Alamyar Sultani",
   // Correspondence address on file at Companies House for the director — confirm this
   // is the intended trading/contact address before it goes live on Contact/legal pages.
   contactAddress: "111a Burnt Oak Broadway, Edgware, England, HA8 5EN",
@@ -16,7 +15,7 @@ export const siteConfig = {
   // rendered anywhere on the site; customers reach us through WhatsApp instead.
   whatsappNumber: "447984333392",
   email: "info@salveradesignlondon.com",
-  stylingEmail: "concierge@salvera.com",
+  stylingEmail: "info@salveradesignlondon.com",
 } as const;
 
 /** wa.me deep link — opens the WhatsApp app on mobile, WhatsApp Web on desktop. */
@@ -71,7 +70,7 @@ export const founderBio = {
     "Her journey began at the age of fourteen, during a time when women were not allowed to work outside the home. While her older sister received private tailoring lessons, Sal observed closely, helped with small garment tasks, and practiced with determination. What started as curiosity quickly became skill — and then passion.",
     "Through dedication and natural talent, she learned to create full garments from start to finish. She began designing for herself, then for clients, and later taught tailoring to women, helping them gain both skill and confidence.",
     "Today, Salvéra reflects that journey — a blend of resilience, craftsmanship, and refined design. Each piece is created through carefully selected, richly detailed textiles and transformed into elegant, modern designs with a strong focus on balance, structure, and finishing.",
-    "Alongside her work as a designer, Sal is also a fashion stylist, creating distinctive and confident looks for both women and men across cultures and occasions.",
+    "Alongside her work as a designer, Sal is also a fashion stylist, creating distinctive and confident looks for both children, women and men across cultures and occasions.",
   ],
   quote: "When you wear Salvéra, your presence speaks before you do.",
   closing:

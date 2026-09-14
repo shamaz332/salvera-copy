@@ -1,7 +1,8 @@
 import Image from "next/image";
 import type { Metadata } from "next";
-import { brandStory, founderBio, siteConfig } from "@/lib/site";
+import { brandStory, founderBio, siteConfig, whatsappUrl } from "@/lib/site";
 import { Reveal } from "@/components/motion/Reveal";
+import { HoverScale } from "@/components/motion/HoverScale";
 
 export const metadata: Metadata = {
   title: "About — SALVÉRA",
@@ -25,55 +26,74 @@ export default function AboutPage() {
         </div>
 
         {/* Block 1 — brand story */}
-        <div className="mt-14 grid items-start gap-10 md:grid-cols-2 md:gap-14 lg:gap-20">
-          <Reveal className="md:sticky md:top-28">
-            <div className="relative aspect-3/4 w-full overflow-hidden">
-              <Image
-                src="/images/hero/salvera-hero-tall.png"
-                alt="Salvéra signature embroidered jackets, styled on model and mannequin"
-                fill
-                sizes="(min-width: 768px) 40vw, 100vw"
-                className="object-cover object-top"
-              />
-            </div>
-          </Reveal>
-          <div className="space-y-5">
-            {brandStory.map((paragraph, i) => (
-              <Reveal key={i} delay={i * 0.06}>
+        <div className="mx-auto mt-14 max-w-2xl space-y-5 text-center">
+          {brandStory.map((paragraph, i) => (
+            <Reveal key={i} delay={i * 0.06}>
+              <p className="text-sm leading-relaxed text-muted">
+                {paragraph}
+              </p>
+            </Reveal>
+          ))}
+        </div>
+
+        {/* Block 2 — founder bio, alternated */}
+        <div className="mt-20 grid items-start gap-10 md:grid-cols-2 md:gap-14 lg:gap-20">
+          <div className="space-y-5 md:order-1">
+            <Reveal>
+              <div>
+                <h2 className="font-serif text-2xl text-gold">
+                  Meet the Founder
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Discover the story behind Salvéra and the vision of its
+                  founder, Sal.
+                </p>
+              </div>
+            </Reveal>
+            {founderBio.paragraphs.map((paragraph, i) => (
+              <Reveal key={i} delay={i * 0.06 + 0.06}>
                 <p className="text-sm leading-relaxed text-muted">
                   {paragraph}
                 </p>
               </Reveal>
             ))}
           </div>
-        </div>
-
-        {/* Block 2 — founder bio, alternated */}
-        <div className="mt-20 grid items-start gap-10 md:grid-cols-2 md:gap-14 lg:gap-20">
-          <Reveal className="md:sticky md:top-28 md:order-2">
-            <div className="relative aspect-4/3 w-full overflow-hidden">
-              <Image
-                src="/images/hero/salvera-hero.jpeg"
-                alt="Salvéra signature embroidered jackets, styled on model and mannequin"
-                fill
-                sizes="(min-width: 768px) 40vw, 100vw"
-                className="object-cover object-top"
-              />
-            </div>
-          </Reveal>
-          <div className="space-y-5 md:order-1">
+          <div className="md:order-2 space-y-6">
             <Reveal>
-              <h2 className="font-serif text-2xl text-gold">
-                Meet the Founder
-              </h2>
+              <div className="relative aspect-1056/1489 w-full max-w-xs mx-auto overflow-hidden">
+                <Image
+                  src="/images/hero/founder.jpeg"
+                  alt="Sal, founder and designer of Salvéra"
+                  fill
+                  sizes="(min-width: 768px) 20vw, 60vw"
+                  className="object-contain"
+                />
+              </div>
             </Reveal>
-            {founderBio.paragraphs.map((paragraph, i) => (
-              <Reveal key={i} delay={i * 0.06}>
-                <p className="text-sm leading-relaxed text-muted">
-                  {paragraph}
+
+            <Reveal delay={0.06}>
+              <div className="mx-auto max-w-xs border-t border-hairline pt-6">
+                <h4 className="font-serif text-lg text-gold">
+                  Book Your Complimentary Personal Styling Consultation with
+                  Sal
+                </h4>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Enjoy a one-to-one styling consultation with founder and
+                  designer Sal, personally tailored to your style, occasion
+                  and individual needs.
                 </p>
-              </Reveal>
-            ))}
+                <HoverScale className="mt-4 inline-block">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block border border-gold bg-gold px-7 py-3 text-xs tracking-wide-xl uppercase text-background transition-opacity hover:opacity-90"
+                  >
+                    Book Your Free Consultation
+                  </a>
+                </HoverScale>
+              </div>
+            </Reveal>
           </div>
         </div>
 
@@ -82,7 +102,7 @@ export default function AboutPage() {
             <blockquote className="mt-20 border-l border-gold/50 pl-6 text-lg italic leading-relaxed text-foreground/90">
               &ldquo;{founderBio.quote}&rdquo;
               <footer className="mt-3 text-xs not-italic tracking-wide-xl uppercase text-muted">
-                — {siteConfig.companyDirector}, Founder &amp; Designer
+                —Founder &amp; Designer
               </footer>
             </blockquote>
           </Reveal>

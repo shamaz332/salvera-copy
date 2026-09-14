@@ -6,7 +6,7 @@ import { Reveal } from "@/components/motion/Reveal";
 export const metadata: Metadata = {
   title: "The Collection — SALVÉRA",
   description:
-    "The Heritage Élan Collection — signature embroidered jackets and coats, designed and styled in London.",
+    "The Heritage Élan Collection — signature embroidered jackets and coats.",
 };
 
 export default async function CollectionPage() {
@@ -20,8 +20,7 @@ export default async function CollectionPage() {
             THE COLLECTION
           </h1>
           <p className="mt-4 text-sm text-muted">
-            The Heritage Élan Collection — signature embroidered pieces,
-            designed and styled in London.
+            The Heritage Élan Collection — signature embroidered pieces.
           </p>
         </Reveal>
 

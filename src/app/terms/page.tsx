@@ -12,10 +12,7 @@ const sections = [
   "Pricing & Payment",
   "Made-to-Order Lead Times",
   "Delivery & Shipping",
-  "Your Right to Cancel (14-Day Cooling-Off Period)",
   "Faulty or Damaged Goods",
-  "Intellectual Property",
-  "Limitation of Liability",
   "Governing Law",
 ];
 
