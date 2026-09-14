@@ -44,20 +44,20 @@ export default function Home() {
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center pb-10 md:contents">
           <div className="static flex flex-col items-center px-6 text-center md:absolute md:inset-0 md:justify-center">
             <Reveal delay={0.15}>
-              <h1 className="font-serif text-4xl tracking-[0.12em] text-gold sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
+              <h1 className="font-serif text-4xl tracking-[0.12em] text-foreground drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] sm:text-5xl sm:tracking-[0.18em] md:text-6xl md:tracking-[0.22em]">
                 SALVÉRA
               </h1>
             </Reveal>
             <Reveal delay={0.3}>
-              <p className="mt-1 text-xs tracking-[0.4em] uppercase text-gold/80 sm:mt-2 sm:text-sm">
+              <p className="mt-1 text-xs tracking-[0.4em] uppercase text-foreground/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] sm:mt-2 sm:text-sm">
                 London
               </p>
             </Reveal>
             <Reveal delay={0.45}>
-              <div className="mt-2 h-px w-10 bg-gold/50 sm:mt-5" />
+              <div className="mt-2 h-px w-10 bg-gold/70 sm:mt-5" />
             </Reveal>
             <Reveal delay={0.6}>
-              <p className="mt-2 font-serif text-base italic tracking-wide text-gold sm:mt-5 sm:text-lg">
+              <p className="mt-2 font-serif text-base italic tracking-wide text-foreground drop-shadow-[0_1px_8px_rgba(0,0,0,0.45)] sm:mt-5 sm:text-lg">
                 {siteConfig.tagline}
               </p>
             </Reveal>
@@ -65,7 +65,7 @@ export default function Home() {
 
           <div className="static mt-3 flex flex-col items-center px-6 text-center md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:pb-16 lg:pb-24">
             <Reveal delay={0.75}>
-              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-gold/80 sm:max-w-sm">
+              <p className="max-w-xs text-xs tracking-[0.18em] uppercase text-foreground/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] sm:max-w-sm">
                 {siteConfig.statement}
               </p>
             </Reveal>
