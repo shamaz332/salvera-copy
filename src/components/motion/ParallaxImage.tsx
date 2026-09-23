@@ -57,7 +57,7 @@ export function ParallaxImage({
     reduced ? [0, 0] : [-range, range]
   );
 
-  const objectFit = fit === "contain" ? "contain" : "cover";
+  const objectFit: "contain" | "cover" = fit === "contain" ? "contain" : "cover";
   const combinedImageClassName = `${imageClassName ?? ""}`.trim() || undefined;
 
   let image: React.ReactNode;
@@ -67,8 +67,7 @@ export function ParallaxImage({
       sizes,
       quality,
       fill: true as const,
-      objectFit,
-      objectPosition: "top",
+      style: { objectFit, objectPosition: "top" },
     };
     const resolved = sources.map(({ src: s, media }) => ({
       media,

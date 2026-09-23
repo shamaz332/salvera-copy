@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     }[] = [];
 
     // Never trust `line.price` from the client (cart state lives in localStorage and
-    // is tamperable) — re-derive the current price from Contentful for each line.
+    // is tamperable) — re-derive the current price from the local catalog.
     const products = await getProducts();
     for (const line of body.lines) {
       const product = products.find((p) => p.slug === line.slug);

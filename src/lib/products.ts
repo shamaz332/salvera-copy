@@ -1,5 +1,3 @@
-import { contentfulAssetUrl, fetchEntries } from "./contentful";
-
 export type Product = {
   slug: string;
   sku: string;
@@ -7,75 +5,113 @@ export type Product = {
   price: number;
   sizes: readonly string[];
   description: string;
-  /** Placeholder swatch gradient until real product photography is supplied. */
   swatch: readonly [string, string];
-  /** Falls back to the swatch gradient when absent. */
   image?: string;
-  /**
-   * Every shot for the gallery, primary first. Derived from `image` plus the
-   * `gallery` field, so a product with only the original single image still
-   * yields a one-entry array and the detail page renders exactly as before.
-   */
   images: string[];
 };
 
-type ProductAssetLink = {
-  sys: { id: string; type: "Link"; linkType: "Asset" };
-};
+type ProductDefinition = Omit<Product, "images">;
 
-type ProductFields = {
-  slug: string;
-  sku: string;
-  name: string;
-  price: number;
-  sizes: string[];
-  description: string;
-  swatchStart: string;
-  swatchEnd: string;
-  image?: ProductAssetLink;
-  gallery?: ProductAssetLink[];
-};
+const definitions: ProductDefinition[] = [
+  {
+    slug: "midnight-bloom-jacket",
+    sku: "SV-101",
+    name: "Midnight Bloom Jacket",
+    price: 290,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Refined statement piece featuring rich floral detailing and structured elegance.",
+    swatch: ["#1b2350", "#c96a3a"],
+  },
+  {
+    slug: "ivory-bloom-jacket",
+    sku: "SV-103",
+    name: "Ivory Bloom Jacket",
+    price: 290,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Delicate detailing balanced with clean structure for a timeless refined look.",
+    swatch: ["#e9dfc9", "#b5502f"],
+    image: "/images/products/sv-103-ivory-bloom-jacket.jpg",
+  },
+  {
+    slug: "ivory-horizon-coat",
+    sku: "SV-105",
+    name: "Ivory Horizon Coat",
+    price: 320,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Graceful longline piece blending soft tones with subtle pattern and movement.",
+    swatch: ["#e5ddc8", "#7c6a4e"],
+    image: "/images/products/sv-105-ivory-horizon-coat.jpg",
+  },
+  {
+    slug: "royal-garnet-jacket",
+    sku: "SV-106",
+    name: "Royal Garnet Jacket",
+    price: 320,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Rich texture and intricate detailing brought together in a striking elegant design.",
+    swatch: ["#5c1420", "#c6a76b"],
+    image: "/images/products/sv-106-royal-garnet-jacket.jpg",
+  },
+  {
+    slug: "olive-regal-jacket",
+    sku: "SV-107",
+    name: "Olive Regal Jacket",
+    price: 320,
+    sizes: ["Small", "Medium", "Large"],
+    description: "A statement of quiet strength and refined detail, with deep earthy tones and intricate pattern work.",
+    swatch: ["#3c3d24", "#c6a76b"],
+    image: "/images/products/sv-107-olive-regal-jacket.jpg",
+  },
+  {
+    slug: "royal-blue-statement-jacket",
+    sku: "SV-108",
+    name: "Royal Blue Statement Jacket",
+    price: 320,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Bold yet graceful, this rich-toned jacket brings presence to any setting.",
+    swatch: ["#1a2a7a", "#c6a76b"],
+    image: "/images/products/sv-108-royal-blue-statement-jacket.jpg",
+  },
+  {
+    slug: "amethyst-purple-jacket",
+    sku: "SV-109",
+    name: "Amethyst Purple Jacket",
+    price: 340,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Rich in tone and detail, offering a refined and expressive look.",
+    swatch: ["#3f1f52", "#c6a76b"],
+    image: "/images/products/sv-109-amethyst-purple-jacket.jpg",
+  },
+  {
+    slug: "heritage-brown-jacket",
+    sku: "SV-110",
+    name: "Heritage Brown Jacket",
+    price: 330,
+    sizes: ["Small", "Medium", "Large"],
+    description: "Classic heritage patterns with warmth, depth, and timeless character.",
+    swatch: ["#4a2f1f", "#d8c3a0"],
+  },
+  {
+    slug: "crimson-garden-jacket",
+    sku: "SV-111 (unconfirmed)",
+    name: "Crimson Garden Jacket",
+    price: 290,
+    sizes: ["Small", "Medium", "Large"],
+    description: "A vibrant expression of elegance with floral detailing against a striking red base.",
+    swatch: ["#a3162b", "#e8c88a"],
+    image: "/images/products/crimson-garden-jacket.jpg",
+  },
+];
 
-function resolveImageUrl(
-  link: ProductAssetLink | undefined,
-  assets: { sys: { id: string }; fields: { file: { url: string } } }[] = []
-): string | undefined {
-  if (!link) return undefined;
-  const asset = assets.find((a) => a.sys.id === link.sys.id);
-  return asset ? contentfulAssetUrl(asset.fields.file.url) : undefined;
-}
+const products: Product[] = definitions.map((product) => ({
+  ...product,
+  images: product.image ? [product.image] : [],
+}));
 
 export async function getProducts(): Promise<Product[]> {
-  const { items, includes } = await fetchEntries<ProductFields>("product", {
-    tags: ["products"],
-    revalidate: 3600,
-  });
-
-  return items.map(({ fields }) => {
-    const primary = resolveImageUrl(fields.image, includes?.Asset);
-    const gallery = (fields.gallery ?? [])
-      .map((link) => resolveImageUrl(link, includes?.Asset))
-      .filter((url): url is string => Boolean(url));
-
-    return {
-      slug: fields.slug,
-      sku: fields.sku,
-      name: fields.name,
-      price: fields.price,
-      sizes: fields.sizes,
-      description: fields.description,
-      swatch: [fields.swatchStart, fields.swatchEnd] as const,
-      image: primary,
-      // De-duped so an image that's both the primary and in the gallery doesn't
-      // show up as two identical thumbnails.
-      images: Array.from(new Set([primary, ...gallery].filter((url): url is string => Boolean(url)))),
-    };
-  });
+  return products;
 }
 
-export async function getProductBySlug(
-  slug: string
-): Promise<Product | undefined> {
-  const products = await getProducts();
+export async function getProductBySlug(slug: string): Promise<Product | undefined> {
   return products.find((product) => product.slug === slug);
 }

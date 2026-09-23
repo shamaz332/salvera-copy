@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Environment
 
-For the auth, sessions, and order dashboard, set `DATABASE_URL` to your remote MySQL connection string. The app also expects the existing Contentful and Stripe environment variables for catalog and payments.
+For the auth, sessions, and order dashboard, set `DATABASE_URL` to your remote MySQL connection string. The product catalog is stored in `src/lib/products.ts`; Stripe is used for payments.
 
 ## Database Setup
 
