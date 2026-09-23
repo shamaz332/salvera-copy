@@ -88,6 +88,40 @@ async function run() {
   `);
 
   await pool.execute(`
+    CREATE TABLE IF NOT EXISTS products (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      slug VARCHAR(191) NOT NULL,
+      sku VARCHAR(64) NOT NULL,
+      name VARCHAR(255) NOT NULL,
+      price_cents INT NOT NULL,
+      sizes JSON NOT NULL,
+      description TEXT NOT NULL,
+      swatch_start VARCHAR(16) NOT NULL,
+      swatch_end VARCHAR(16) NOT NULL,
+      image_url VARCHAR(512) NULL,
+      position INT NOT NULL DEFAULT 0,
+      created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+      updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+      UNIQUE KEY products_slug_unique (slug),
+      KEY products_position_index (position)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `);
+
+  // Uploaded photos live in their own table so the catalog queries that run on
+  // every collection page never drag megabytes of image bytes along with them.
+  // A product with no row here falls back to products.image_url, which is how
+  // the original files under public/images/products are still referenced.
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS product_images (
+      product_id CHAR(36) NOT NULL PRIMARY KEY,
+      content_type VARCHAR(100) NOT NULL,
+      bytes LONGBLOB NOT NULL,
+      updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+      CONSTRAINT product_images_product_id_fk FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `);
+
+  await pool.execute(`
     CREATE TABLE IF NOT EXISTS orders (
       id CHAR(36) NOT NULL PRIMARY KEY,
       order_number VARCHAR(32) NOT NULL,

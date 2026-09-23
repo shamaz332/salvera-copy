@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminOrderStatus } from "@/components/auth/AdminOrderStatus";
-import { AuthHeading } from "@/components/auth/AuthCard";
+import { AdminProductForm } from "@/components/auth/AdminProductForm";
+import { AuthCard, AuthHeading } from "@/components/auth/AuthCard";
 import { AuthAlert } from "@/components/auth/AuthAlert";
 import { Reveal } from "@/components/motion/Reveal";
 import { IconChevronDown, IconDiamond, IconHanger, IconUser } from "@/components/Icons";
 import { requireUser } from "@/lib/auth";
 import { formatGBP } from "@/lib/money";
 import { listOrdersForViewer } from "@/lib/orders";
-import { getProducts } from "@/lib/products";
+import { listAdminProducts } from "@/lib/products-admin";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard — SALVÉRA",
   description: "Review orders and create new product entries.",
+};
+
+const PRODUCT_NOTICES: Record<string, string> = {
+  created: "Product created and published to the collection.",
+  updated: "Product updated and republished to the collection.",
+  deleted: "Product deleted and removed from the collection.",
 };
 
 const ORDER_NOTICES: Record<string, string> = {
@@ -31,13 +39,15 @@ export default async function AdminPage({
     redirect("/account");
   }
 
-  const [orders, products, { order: orderNotice }] = await Promise.all([
+  const [orders, products, { product: productNotice, order: orderNotice }] = await Promise.all([
     listOrdersForViewer({}),
-    getProducts(),
+    listAdminProducts(),
     searchParams,
   ]);
   const unpaidOrders = orders.filter((order) => order.paymentStatus === "unpaid");
-  const notice = orderNotice ? ORDER_NOTICES[orderNotice] : undefined;
+  const notice =
+    (productNotice ? PRODUCT_NOTICES[productNotice] : undefined) ??
+    (orderNotice ? ORDER_NOTICES[orderNotice] : undefined);
 
   return (
     <div className="px-6 py-16 md:px-10 md:py-20">
@@ -123,6 +133,62 @@ export default async function AdminPage({
                 </details>
               ))
             )}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="text-xs tracking-wide-xl uppercase text-foreground/80">Products</h2>
+          <p className="mt-3 text-sm text-muted">Edit any product to update it in the live collection.</p>
+          <div className="mt-5 space-y-3">
+            {products.length === 0 ? (
+              <div className="border border-hairline bg-surface p-6 text-sm text-muted">
+                No products yet — create your first one below.
+              </div>
+            ) : (
+              products.map((product) => (
+                <div
+                  key={product.id}
+                  className="flex items-center gap-4 border border-hairline bg-surface px-5 py-4"
+                >
+                  <div
+                    className="h-12 w-12 shrink-0 overflow-hidden border border-hairline bg-cover bg-center"
+                    style={
+                      product.imageUrl
+                        ? { backgroundImage: `url(${product.imageUrl})` }
+                        : {
+                            backgroundImage: `linear-gradient(135deg, ${product.swatchStart || "#1b2350"}, ${
+                              product.swatchEnd || "#c96a3a"
+                            })`,
+                          }
+                    }
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm text-foreground/90">{product.name || "Untitled product"}</p>
+                    <p className="truncate text-xs text-muted">
+                      {product.slug} · {product.sku}
+                      {product.sizes.length > 0 && ` · ${product.sizes.join(", ")}`}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-sm text-gold">£{product.price}</span>
+                  <Link
+                    href={`/admin/products/${product.id}/edit`}
+                    className="shrink-0 border border-hairline px-4 py-2 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:border-gold hover:text-gold"
+                  >
+                    Edit
+                  </Link>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="text-xs tracking-wide-xl uppercase text-foreground/80">Create Product</h2>
+          <p className="mt-3 text-sm text-muted">This adds a new product straight to the live collection.</p>
+          <div className="mt-5">
+            <AuthCard>
+              <AdminProductForm />
+            </AuthCard>
           </div>
         </section>
 

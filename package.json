@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:init": "tsx --env-file=.env.local scripts/init-mysql.ts",
+    "seed:products": "tsx --env-file=.env.local scripts/seed-products.ts",
     "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts"
   },
   "dependencies": {

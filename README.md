@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Environment
 
-For the auth, sessions, and order dashboard, set `DATABASE_URL` to your remote MySQL connection string. The product catalog is stored in `src/lib/products.ts`; Stripe is used for payments.
+For the auth, sessions, orders, and the product catalog, set `DATABASE_URL` to your remote MySQL connection string. Stripe is used for payments.
 
 ## Database Setup
 
@@ -19,6 +19,20 @@ npm run seed:admin
 ```
 
 That admin account can sign in on `/login` and open the dashboard at `/admin`.
+
+Finally, load the starting product catalog:
+
+```bash
+npm run seed:products
+```
+
+This inserts the original nine products, matching them by slug — re-running it never
+overwrites edits made in the dashboard. From there, products are created, edited, and
+deleted at `/admin`; photos uploaded there are stored in the `product_images` table and
+served by `/api/product-image/[id]`, so nothing is written to `public/`.
+
+Because the catalog now comes from MySQL, `DATABASE_URL` must be reachable at build time
+as well as at runtime — the collection pages are prerendered from it.
 
 ## Email Setup
 

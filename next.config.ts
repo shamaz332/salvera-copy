@@ -30,6 +30,13 @@ const nextConfig: NextConfig = {
   },
   images: {
     qualities: [75, 85],
+    // Restricts what next/image will optimize. `search: ""` forbids query strings,
+    // so product photos carry their cache-busting version as a path segment
+    // instead (see productImageUrl in src/lib/products.ts).
+    localPatterns: [
+      { pathname: "/images/**", search: "" },
+      { pathname: "/api/product-image/**", search: "" },
+    ],
     remotePatterns: [{ protocol: "https", hostname: "images.ctfassets.net" }],
     unoptimized: staticExport,
   },

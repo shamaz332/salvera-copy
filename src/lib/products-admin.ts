@@ -1,0 +1,219 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import { getDb } from "./db";
+import {
+  PRODUCT_COLUMNS,
+  parseSizes,
+  productImageUrl,
+  type ProductRow,
+} from "./products";
+
+export type ProductImageUpload = {
+  bytes: Buffer;
+  contentType: string;
+};
+
+export type ProductInput = {
+  slug: string;
+  sku: string;
+  name: string;
+  price: number;
+  sizes: string[];
+  description: string;
+  swatchStart: string;
+  swatchEnd: string;
+  image?: ProductImageUpload;
+};
+
+/** A product as the admin dashboard sees it — includes the row id needed to edit it. */
+export type AdminProduct = {
+  id: string;
+  slug: string;
+  sku: string;
+  name: string;
+  price: number;
+  sizes: string[];
+  description: string;
+  swatchStart: string;
+  swatchEnd: string;
+  imageUrl?: string;
+};
+
+/** A slug already taken by another product — surfaced as a form error, not a 500. */
+export class DuplicateSlugError extends Error {
+  constructor() {
+    super("That slug is already used by another product. Pick a different one.");
+    this.name = "DuplicateSlugError";
+  }
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { code?: string }).code === "ER_DUP_ENTRY"
+  );
+}
+
+function toAdminProduct(row: ProductRow): AdminProduct {
+  return {
+    id: row.id,
+    slug: row.slug,
+    sku: row.sku,
+    name: row.name,
+    price: row.price_cents / 100,
+    sizes: parseSizes(row.sizes),
+    description: row.description,
+    swatchStart: row.swatch_start,
+    swatchEnd: row.swatch_end,
+    imageUrl: productImageUrl(row),
+  };
+}
+
+export async function listAdminProducts(): Promise<AdminProduct[]> {
+  const [rows] = await getDb().query<ProductRow[]>(
+    `SELECT ${PRODUCT_COLUMNS}
+     FROM products p
+     LEFT JOIN product_images i ON i.product_id = p.id
+     ORDER BY p.position ASC, p.created_at ASC`
+  );
+
+  return rows.map(toAdminProduct);
+}
+
+export async function getAdminProduct(id: string): Promise<AdminProduct | null> {
+  const [rows] = await getDb().execute<ProductRow[]>(
+    `SELECT ${PRODUCT_COLUMNS}
+     FROM products p
+     LEFT JOIN product_images i ON i.product_id = p.id
+     WHERE p.id = ?
+     LIMIT 1`,
+    [id]
+  );
+
+  const row = rows[0];
+  return row ? toAdminProduct(row) : null;
+}
+
+/** The raw bytes for the image route handler. Returns null when nothing was uploaded. */
+export async function getProductImage(
+  id: string
+): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const [rows] = await getDb().execute<
+    (RowDataPacket & { bytes: Buffer; content_type: string })[]
+  >(
+    `SELECT bytes, content_type
+     FROM product_images
+     WHERE product_id = ?
+     LIMIT 1`,
+    [id]
+  );
+
+  const row = rows[0];
+  return row ? { bytes: row.bytes, contentType: row.content_type } : null;
+}
+
+async function saveImage(productId: string, image: ProductImageUpload): Promise<void> {
+  await getDb().execute(
+    `INSERT INTO product_images (product_id, content_type, bytes)
+     VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       content_type = VALUES(content_type),
+       bytes = VALUES(bytes),
+       updated_at = CURRENT_TIMESTAMP(6)`,
+    [productId, image.contentType, image.bytes]
+  );
+}
+
+export async function createProduct(input: ProductInput): Promise<string> {
+  const id = randomUUID();
+
+  // New products sort to the end of the collection, matching the order they were
+  // added. Read first rather than using a subquery: MySQL refuses to select from
+  // the same table an INSERT ... VALUES is writing to.
+  const [positions] = await getDb().query<(RowDataPacket & { next_position: number })[]>(
+    `SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM products`
+  );
+  const position = positions[0]?.next_position ?? 0;
+
+  try {
+    await getDb().execute<ResultSetHeader>(
+      `INSERT INTO products
+         (id, slug, sku, name, price_cents, sizes, description, swatch_start, swatch_end, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        input.slug,
+        input.sku,
+        input.name,
+        Math.round(input.price * 100),
+        JSON.stringify(input.sizes),
+        input.description,
+        input.swatchStart,
+        input.swatchEnd,
+        position,
+      ]
+    );
+  } catch (error) {
+    if (isDuplicateKey(error)) throw new DuplicateSlugError();
+    throw error;
+  }
+
+  if (input.image) {
+    await saveImage(id, input.image);
+  }
+
+  return id;
+}
+
+/** Returns false when the product no longer exists (e.g. deleted in another tab). */
+export async function updateProduct(id: string, input: ProductInput): Promise<boolean> {
+  // Checked up front rather than from the UPDATE's affectedRows, which MySQL
+  // reports as rows *changed* — re-saving a form with no edits touches 0 rows
+  // and would otherwise look like a product that had been deleted.
+  const existing = await getAdminProduct(id);
+  if (!existing) return false;
+
+  try {
+    await getDb().execute<ResultSetHeader>(
+      `UPDATE products
+       SET slug = ?, sku = ?, name = ?, price_cents = ?, sizes = ?,
+           description = ?, swatch_start = ?, swatch_end = ?
+       WHERE id = ?`,
+      [
+        input.slug,
+        input.sku,
+        input.name,
+        Math.round(input.price * 100),
+        JSON.stringify(input.sizes),
+        input.description,
+        input.swatchStart,
+        input.swatchEnd,
+        id,
+      ]
+    );
+  } catch (error) {
+    if (isDuplicateKey(error)) throw new DuplicateSlugError();
+    throw error;
+  }
+
+  // No new file means "keep the current photo", so the image table is left untouched.
+  if (input.image) {
+    await saveImage(id, input.image);
+  }
+
+  return true;
+}
+
+/** Returns the deleted product's slug, or null when it was already gone. */
+export async function deleteProduct(id: string): Promise<string | null> {
+  const existing = await getAdminProduct(id);
+  if (!existing) return null;
+
+  // product_images cascades on the foreign key, so the photo goes with the row.
+  await getDb().execute(`DELETE FROM products WHERE id = ?`, [id]);
+
+  return existing.slug;
+}

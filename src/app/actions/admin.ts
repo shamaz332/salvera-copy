@@ -5,6 +5,169 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { sendOrderDispatchedEmail } from "@/lib/mailer";
 import { isOrderStatus, updateOrderStatus } from "@/lib/orders";
+import {
+  createProduct,
+  deleteProduct,
+  DuplicateSlugError,
+  updateProduct,
+  type ProductInput,
+} from "@/lib/products-admin";
+
+export type ProductFormState = {
+  error: string | null;
+};
+
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+
+function fail(message: string): ProductFormState {
+  return { error: message };
+}
+
+function parseSizes(rawSizes: string): string[] {
+  return rawSizes
+    .split(",")
+    .map((size) => size.trim())
+    .filter(Boolean);
+}
+
+/**
+ * The collection pages are prerendered from the catalog, so every product write
+ * has to invalidate them or the storefront keeps serving the old build. The
+ * detail route is revalidated by pattern to also cover a renamed slug.
+ */
+function revalidateStorefront(): void {
+  revalidatePath("/collection");
+  revalidatePath("/collection/[slug]", "page");
+  revalidatePath("/sitemap.xml");
+}
+
+/** Shared by create and update: returns the parsed input, or the error state to render. */
+async function parseProductForm(
+  formData: FormData
+): Promise<{ input: ProductInput } | { error: ProductFormState }> {
+  const slug = String(formData.get("slug") ?? "").trim();
+  const sku = String(formData.get("sku") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const price = Number(formData.get("price") ?? 0);
+  const sizes = parseSizes(String(formData.get("sizes") ?? ""));
+  const description = String(formData.get("description") ?? "").trim();
+  const swatchStart = String(formData.get("swatchStart") ?? "").trim();
+  const swatchEnd = String(formData.get("swatchEnd") ?? "").trim();
+  const imageFile = formData.get("image");
+
+  if (!slug || !sku || !name || !description) {
+    return { error: fail("Fill in the required product fields.") };
+  }
+
+  // The slug becomes the product's public URL, so it can't carry spaces or slashes.
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return {
+      error: fail("The slug can only use lowercase letters, numbers and hyphens."),
+    };
+  }
+
+  if (!Number.isFinite(price) || price <= 0) {
+    return { error: fail("Enter a valid product price.") };
+  }
+
+  if (sizes.length === 0) {
+    return { error: fail("Add at least one size, separated by commas.") };
+  }
+
+  if (!swatchStart || !swatchEnd) {
+    return { error: fail("Provide both swatch colors.") };
+  }
+
+  let image: ProductInput["image"];
+  if (imageFile instanceof File && imageFile.size > 0) {
+    if (!imageFile.type.startsWith("image/")) {
+      return { error: fail("The product image must be an image file.") };
+    }
+    // Kept under the server action body limit in next.config.ts, so an oversized
+    // photo gets this message instead of an opaque request failure.
+    if (imageFile.size > MAX_IMAGE_BYTES) {
+      return { error: fail("The product image must be 6MB or smaller.") };
+    }
+    image = {
+      bytes: Buffer.from(await imageFile.arrayBuffer()),
+      contentType: imageFile.type,
+    };
+  }
+
+  return {
+    input: { slug, sku, name, price, sizes, description, swatchStart, swatchEnd, image },
+  };
+}
+
+export async function createProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const parsed = await parseProductForm(formData);
+  if ("error" in parsed) return parsed.error;
+
+  try {
+    await createProduct(parsed.input);
+  } catch (error) {
+    if (error instanceof DuplicateSlugError) return fail(error.message);
+    throw error;
+  }
+
+  revalidateStorefront();
+  redirect("/admin?product=created");
+}
+
+export async function updateProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const productId = String(formData.get("productId") ?? "").trim();
+  if (!productId) {
+    return fail("Missing product reference — reopen the product and try again.");
+  }
+
+  const parsed = await parseProductForm(formData);
+  if ("error" in parsed) return parsed.error;
+
+  let saved: boolean;
+  try {
+    saved = await updateProduct(productId, parsed.input);
+  } catch (error) {
+    if (error instanceof DuplicateSlugError) return fail(error.message);
+    throw error;
+  }
+
+  if (!saved) {
+    return fail("That product no longer exists.");
+  }
+
+  revalidateStorefront();
+  redirect("/admin?product=updated");
+}
+
+export async function deleteProductAction(
+  _prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState | never> {
+  await requireUser("admin");
+
+  const productId = String(formData.get("productId") ?? "").trim();
+  if (!productId) {
+    return fail("Missing product reference — reopen the product and try again.");
+  }
+
+  const deletedSlug = await deleteProduct(productId);
+  if (!deletedSlug) {
+    return fail("That product no longer exists.");
+  }
+
+  revalidateStorefront();
+  redirect("/admin?product=deleted");
+}
 
 export type OrderStatusState = {
   error: string | null;
