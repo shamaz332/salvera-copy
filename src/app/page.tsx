@@ -50,7 +50,7 @@ export default function Home() {
             </Reveal>
             <Reveal delay={0.3}>
               <p className="mt-1 text-xs tracking-[0.4em] uppercase text-foreground/85 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] sm:mt-2 sm:text-sm">
-                London
+                Design London
               </p>
             </Reveal>
             <Reveal delay={0.45}>
