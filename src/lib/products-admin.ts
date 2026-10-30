@@ -4,9 +4,11 @@ import { randomUUID } from "node:crypto";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getDb } from "./db";
 import {
+  getGalleryImages,
   PRODUCT_COLUMNS,
   parseSizes,
   productImageUrl,
+  type GalleryImage,
   type ProductRow,
 } from "./products";
 
@@ -25,7 +27,12 @@ export type ProductInput = {
   swatchStart: string;
   swatchEnd: string;
   image?: ProductImageUpload;
+  /** New gallery shots, appended after the existing ones in upload order. */
+  galleryImages: ProductImageUpload[];
+  /** Gallery image ids the admin ticked for removal (edit only). */
+  removeGalleryImageIds: string[];
 };
+
 
 /** A product as the admin dashboard sees it — includes the row id needed to edit it. */
 export type AdminProduct = {
@@ -39,6 +46,7 @@ export type AdminProduct = {
   swatchStart: string;
   swatchEnd: string;
   imageUrl?: string;
+  gallery: GalleryImage[];
 };
 
 /** A slug already taken by another product — surfaced as a form error, not a 500. */
@@ -57,7 +65,7 @@ function isDuplicateKey(error: unknown): boolean {
   );
 }
 
-function toAdminProduct(row: ProductRow): AdminProduct {
+function toAdminProduct(row: ProductRow, gallery: GalleryImage[] = []): AdminProduct {
   return {
     id: row.id,
     slug: row.slug,
@@ -69,6 +77,7 @@ function toAdminProduct(row: ProductRow): AdminProduct {
     swatchStart: row.swatch_start,
     swatchEnd: row.swatch_end,
     imageUrl: productImageUrl(row),
+    gallery,
   };
 }
 
@@ -80,7 +89,8 @@ export async function listAdminProducts(): Promise<AdminProduct[]> {
      ORDER BY p.position ASC, p.created_at ASC`
   );
 
-  return rows.map(toAdminProduct);
+  const galleries = await getGalleryImages(rows.map((row) => row.id));
+  return rows.map((row) => toAdminProduct(row, galleries.get(row.id)));
 }
 
 export async function getAdminProduct(id: string): Promise<AdminProduct | null> {
@@ -94,7 +104,10 @@ export async function getAdminProduct(id: string): Promise<AdminProduct | null> 
   );
 
   const row = rows[0];
-  return row ? toAdminProduct(row) : null;
+  if (!row) return null;
+
+  const galleries = await getGalleryImages([row.id]);
+  return toAdminProduct(row, galleries.get(row.id));
 }
 
 /** The raw bytes for the image route handler. Returns null when nothing was uploaded. */
@@ -113,6 +126,59 @@ export async function getProductImage(
 
   const row = rows[0];
   return row ? { bytes: row.bytes, contentType: row.content_type } : null;
+}
+
+/** Bytes for a gallery shot, looked up by its own id rather than the product's. */
+export async function getGalleryImage(
+  imageId: string
+): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const [rows] = await getDb().execute<
+    (RowDataPacket & { bytes: Buffer; content_type: string })[]
+  >(
+    `SELECT bytes, content_type
+     FROM product_gallery_images
+     WHERE id = ?
+     LIMIT 1`,
+    [imageId]
+  );
+
+  const row = rows[0];
+  return row ? { bytes: row.bytes, contentType: row.content_type } : null;
+}
+
+async function saveGalleryImages(
+  productId: string,
+  images: ProductImageUpload[]
+): Promise<void> {
+  if (images.length === 0) return;
+
+  const [positions] = await getDb().execute<(RowDataPacket & { next_position: number })[]>(
+    `SELECT COALESCE(MAX(position), -1) + 1 AS next_position
+     FROM product_gallery_images
+     WHERE product_id = ?`,
+    [productId]
+  );
+  let position = positions[0]?.next_position ?? 0;
+
+  // One insert per photo: a single multi-row insert of several 6MB blobs could
+  // run past MySQL's max_allowed_packet.
+  for (const image of images) {
+    await getDb().execute(
+      `INSERT INTO product_gallery_images (id, product_id, position, content_type, bytes)
+       VALUES (?, ?, ?, ?, ?)`,
+      [randomUUID(), productId, position++, image.contentType, image.bytes]
+    );
+  }
+}
+
+async function removeGalleryImages(productId: string, imageIds: string[]): Promise<void> {
+  if (imageIds.length === 0) return;
+
+  // Scoped to the product so a tampered form can't delete another product's shots.
+  await getDb().query(
+    `DELETE FROM product_gallery_images WHERE product_id = ? AND id IN (?)`,
+    [productId, imageIds]
+  );
 }
 
 async function saveImage(productId: string, image: ProductImageUpload): Promise<void> {
@@ -164,6 +230,7 @@ export async function createProduct(input: ProductInput): Promise<string> {
   if (input.image) {
     await saveImage(id, input.image);
   }
+  await saveGalleryImages(id, input.galleryImages);
 
   return id;
 }
@@ -203,6 +270,8 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
   if (input.image) {
     await saveImage(id, input.image);
   }
+  await removeGalleryImages(id, input.removeGalleryImageIds);
+  await saveGalleryImages(id, input.galleryImages);
 
   return true;
 }
@@ -212,7 +281,8 @@ export async function deleteProduct(id: string): Promise<string | null> {
   const existing = await getAdminProduct(id);
   if (!existing) return null;
 
-  // product_images cascades on the foreign key, so the photo goes with the row.
+  // product_images and product_gallery_images cascade on their foreign keys, so
+  // the photos go with the row.
   await getDb().execute(`DELETE FROM products WHERE id = ?`, [id]);
 
   return existing.slug;

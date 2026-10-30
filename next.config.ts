@@ -23,9 +23,10 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // Default is 1MB, too small for a product photo uploaded from the admin
-      // dashboard (see src/app/actions/admin.ts createProductAction).
-      bodySizeLimit: "8mb",
+      // Default is 1MB, too small for the product photos uploaded from the admin
+      // dashboard. Leaves headroom over MAX_TOTAL_UPLOAD_BYTES (28MB) in
+      // src/app/actions/admin.ts for the multipart encoding and the text fields.
+      bodySizeLimit: "32mb",
     },
   },
   images: {

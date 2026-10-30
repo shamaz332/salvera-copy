@@ -121,6 +121,23 @@ async function run() {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
   `);
 
+  // Extra shots shown after the main photo in the product gallery. Kept apart from
+  // product_images (one row per product) so the main photo and its upgrade path
+  // stay exactly as they were. Rows are never edited, only added or removed, so
+  // the id alone is a safe cache key for the image route.
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS product_gallery_images (
+      id CHAR(36) NOT NULL PRIMARY KEY,
+      product_id CHAR(36) NOT NULL,
+      position INT NOT NULL DEFAULT 0,
+      content_type VARCHAR(100) NOT NULL,
+      bytes LONGBLOB NOT NULL,
+      created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+      KEY product_gallery_images_product_index (product_id, position),
+      CONSTRAINT product_gallery_images_product_id_fk FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `);
+
   await pool.execute(`
     CREATE TABLE IF NOT EXISTS orders (
       id CHAR(36) NOT NULL PRIMARY KEY,

@@ -18,6 +18,9 @@ export type ProductFormState = {
 };
 
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+const MAX_GALLERY_UPLOADS = 8;
+// The whole form has to fit under the server action body limit in next.config.ts.
+const MAX_TOTAL_UPLOAD_BYTES = 28 * 1024 * 1024;
 
 function fail(message: string): ProductFormState {
   return { error: message };
@@ -54,6 +57,14 @@ async function parseProductForm(
   const swatchStart = String(formData.get("swatchStart") ?? "").trim();
   const swatchEnd = String(formData.get("swatchEnd") ?? "").trim();
   const imageFile = formData.get("image");
+  // An empty file input still submits one zero-byte entry, so drop those.
+  const galleryFiles = formData
+    .getAll("galleryImages")
+    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  const removeGalleryImageIds = formData
+    .getAll("removeGalleryImage")
+    .map((value) => String(value).trim())
+    .filter(Boolean);
 
   if (!slug || !sku || !name || !description) {
     return { error: fail("Fill in the required product fields.") };
@@ -94,8 +105,47 @@ async function parseProductForm(
     };
   }
 
+  if (galleryFiles.length > MAX_GALLERY_UPLOADS) {
+    return { error: fail(`Upload at most ${MAX_GALLERY_UPLOADS} gallery images at a time.`) };
+  }
+
+  const galleryImages: ProductInput["galleryImages"] = [];
+  for (const file of galleryFiles) {
+    if (!file.type.startsWith("image/")) {
+      return { error: fail(`"${file.name}" is not an image file.`) };
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      return { error: fail(`"${file.name}" is larger than 6MB.`) };
+    }
+    galleryImages.push({
+      bytes: Buffer.from(await file.arrayBuffer()),
+      contentType: file.type,
+    });
+  }
+
+  const totalBytes =
+    (image?.bytes.byteLength ?? 0) +
+    galleryImages.reduce((sum, upload) => sum + upload.bytes.byteLength, 0);
+  if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
+    return {
+      error: fail("These images add up to more than 28MB — upload them in smaller batches."),
+    };
+  }
+
   return {
-    input: { slug, sku, name, price, sizes, description, swatchStart, swatchEnd, image },
+    input: {
+      slug,
+      sku,
+      name,
+      price,
+      sizes,
+      description,
+      swatchStart,
+      swatchEnd,
+      image,
+      galleryImages,
+      removeGalleryImageIds,
+    },
   };
 }
 

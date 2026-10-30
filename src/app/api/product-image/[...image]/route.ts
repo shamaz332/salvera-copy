@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProductImage } from "@/lib/products-admin";
+import { getGalleryImage, getProductImage } from "@/lib/products-admin";
 
 /**
  * Serves a product photo uploaded through the admin dashboard, which lives in
@@ -15,15 +15,22 @@ import { getProductImage } from "@/lib/products-admin";
  * The version sits in the path rather than a `?v=` query string so that
  * images.localPatterns in next.config.ts can forbid query strings outright,
  * which is what the next/image docs recommend.
+ *
+ * Gallery shots live at /api/product-image/gallery/<imageId>. Those rows are
+ * only ever added or removed, never replaced, so the id is its own cache key.
  */
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ image: string[] }> }
 ) {
   const { image: segments } = await params;
-  const id = segments[0];
 
-  const image = id ? await getProductImage(id) : null;
+  let image: Awaited<ReturnType<typeof getProductImage>> = null;
+  if (segments[0] === "gallery") {
+    image = segments[1] ? await getGalleryImage(segments[1]) : null;
+  } else if (segments[0]) {
+    image = await getProductImage(segments[0]);
+  }
   if (!image) {
     return new NextResponse("Not found", { status: 404 });
   }

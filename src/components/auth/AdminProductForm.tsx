@@ -71,7 +71,7 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
   return (
     <div className="md:col-span-2">
       <label className={labelClassName} htmlFor="image">
-        {currentImageUrl ? "Replace Image (optional)" : "Product Image (optional)"}
+        {currentImageUrl ? "Replace Main Image (optional)" : "Main Image (optional)"}
       </label>
       <div className="mt-2 flex items-center gap-4">
         {shownImage && (
@@ -106,6 +106,111 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
         />
       </div>
       <p className="mt-2 text-xs text-muted">JPG or PNG, up to 6MB.</p>
+    </div>
+  );
+}
+
+function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"] }) {
+  const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    return () => previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+  }, [previews]);
+
+  const toggleRemoved = (id: string) =>
+    setRemoved((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  return (
+    <div className="md:col-span-2">
+      <label className={labelClassName} htmlFor="galleryImages">
+        Gallery Images (optional)
+      </label>
+
+      {currentImages.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-3">
+          {currentImages.map((shot) => {
+            const isRemoved = removed.has(shot.id);
+            return (
+              <label key={shot.id} className="relative block cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="removeGalleryImage"
+                  value={shot.id}
+                  checked={isRemoved}
+                  onChange={() => toggleRemoved(shot.id)}
+                  className="sr-only"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element -- raw upload thumbnail, not a layout image */}
+                <img
+                  src={shot.url}
+                  alt=""
+                  className={`h-16 w-16 border object-cover transition-opacity ${
+                    isRemoved ? "border-red-400 opacity-30" : "border-hairline"
+                  }`}
+                />
+                <span
+                  className={`absolute inset-x-0 bottom-0 bg-background/80 py-0.5 text-center text-[9px] tracking-wide-xl uppercase ${
+                    isRemoved ? "text-red-300" : "text-foreground/80"
+                  }`}
+                >
+                  {isRemoved ? "Undo" : "Remove"}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {previews.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-3">
+          {previews.map((preview) => (
+            // eslint-disable-next-line @next/next/no-img-element -- object URL preview, not a layout image
+            <img
+              key={preview.url}
+              src={preview.url}
+              alt=""
+              title={preview.name}
+              className="h-16 w-16 border border-gold/60 object-cover"
+            />
+          ))}
+        </div>
+      )}
+
+      <div className="mt-2 flex items-center gap-3 border border-hairline py-1.5 pl-1.5 pr-4">
+        <label
+          htmlFor="galleryImages"
+          className="cursor-pointer whitespace-nowrap border border-gold bg-gold px-4 py-2 text-xs tracking-wide-xl uppercase text-background transition-opacity hover:opacity-90"
+        >
+          Choose Files
+        </label>
+        <span className="truncate text-sm text-muted">
+          {previews.length > 0
+            ? `${previews.length} new image${previews.length === 1 ? "" : "s"} selected`
+            : "No files chosen"}
+        </span>
+      </div>
+      <input
+        id="galleryImages"
+        name="galleryImages"
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? []);
+          setPreviews(files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })));
+        }}
+        className="sr-only"
+      />
+      <p className="mt-2 text-xs text-muted">
+        Extra shots shown after the main image. Select several at once — up to 8 per save, 6MB
+        each.{currentImages.length > 0 && " New images are added after the current ones."}
+      </p>
     </div>
   );
 }
@@ -175,6 +280,7 @@ export function AdminProductForm({ product }: { product?: AdminProduct }) {
         defaultValue={product?.swatchEnd}
       />
       <ImageField currentImageUrl={product?.imageUrl} />
+      <GalleryField currentImages={product?.gallery ?? []} />
 
       {state.error && <div className="md:col-span-2"><AuthAlert tone="error">{state.error}</AuthAlert></div>}
 

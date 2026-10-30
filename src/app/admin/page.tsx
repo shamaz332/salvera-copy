@@ -167,6 +167,8 @@ export default async function AdminPage({
                     <p className="truncate text-xs text-muted">
                       {product.slug} · {product.sku}
                       {product.sizes.length > 0 && ` · ${product.sizes.join(", ")}`}
+                      {product.gallery.length > 0 &&
+                        ` · +${product.gallery.length} gallery image${product.gallery.length === 1 ? "" : "s"}`}
                     </p>
                   </div>
                   <span className="shrink-0 text-sm text-gold">£{product.price}</span>

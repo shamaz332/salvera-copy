@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   const title = `${product.name} — SALVÉRA`;
   const description = toMetaDescription(product.description);
-  const images = product.image ? [product.image] : undefined;
+  const images = product.images.length > 0 ? product.images : undefined;
 
   return {
     title,
