@@ -14,8 +14,8 @@ export function ProductDetail({ product }: { product: Product }) {
   const [activeImage, setActiveImage] = useState(0);
   const { addLine } = useCart();
 
-  const images = product.images;
-  const shown = images[activeImage] ?? images[0];
+  const media = product.media;
+  const shown = media[activeImage] ?? media[0];
 
   const handleAdd = () => {
     addLine({
@@ -40,19 +40,30 @@ export function ProductDetail({ product }: { product: Product }) {
           className="relative aspect-3/4 overflow-hidden"
         >
           {shown ? (
-            <Image
-              key={shown}
-              src={shown}
-              alt={
-                images.length > 1
-                  ? `${product.name} — view ${activeImage + 1} of ${images.length}`
-                  : product.name
-              }
-              fill
-              sizes="(min-width: 768px) 50vw, 100vw"
-              preload
-              className="object-cover"
-            />
+            shown.kind === "video" ? (
+              <video
+                key={shown.url}
+                src={shown.url}
+                controls
+                playsInline
+                preload="metadata"
+                className="h-full w-full bg-black object-cover"
+              />
+            ) : (
+              <Image
+                key={shown.url}
+                src={shown.url}
+                alt={
+                  media.length > 1
+                    ? `${product.name} — view ${activeImage + 1} of ${media.length}`
+                    : product.name
+                }
+                fill
+                sizes="(min-width: 768px) 50vw, 100vw"
+                preload
+                className="object-cover"
+              />
+            )
           ) : (
             <div
               className="flex h-full items-end justify-center p-4"
@@ -72,14 +83,14 @@ export function ProductDetail({ product }: { product: Product }) {
 
         {/* Only a gallery once there's more than one shot — a single-image product
             keeps the page exactly as it was. */}
-        {images.length > 1 && (
+        {media.length > 1 && (
           <div className="mt-3 grid grid-cols-5 gap-3">
-            {images.map((src, i) => (
+            {media.map((entry, i) => (
               <button
-                key={src}
+                key={entry.url}
                 type="button"
                 onClick={() => setActiveImage(i)}
-                aria-label={`Show view ${i + 1} of ${images.length}`}
+                aria-label={`Show view ${i + 1} of ${media.length}`}
                 aria-current={i === activeImage}
                 className={`relative aspect-3/4 overflow-hidden border transition-colors ${
                   i === activeImage
@@ -87,15 +98,45 @@ export function ProductDetail({ product }: { product: Product }) {
                     : "border-hairline hover:border-gold/60"
                 }`}
               >
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 10vw, 20vw"
-                  className={`object-cover transition-opacity ${
-                    i === activeImage ? "opacity-100" : "opacity-70 hover:opacity-100"
-                  }`}
-                />
+                {entry.kind === "video" ? (
+                  <>
+                    <video
+                      src={entry.url}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className={`h-full w-full bg-black object-cover transition-opacity ${
+                        i === activeImage ? "opacity-100" : "opacity-70 hover:opacity-100"
+                      }`}
+                    />
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 flex items-center justify-center bg-black/25"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 12 12"
+                          fill="currentColor"
+                          aria-hidden
+                        >
+                          <path d="M3 1.5v9l7-4.5-7-4.5z" />
+                        </svg>
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <Image
+                    src={entry.url}
+                    alt=""
+                    fill
+                    sizes="(min-width: 768px) 10vw, 20vw"
+                    className={`object-cover transition-opacity ${
+                      i === activeImage ? "opacity-100" : "opacity-70 hover:opacity-100"
+                    }`}
+                  />
+                )}
               </button>
             ))}
           </div>

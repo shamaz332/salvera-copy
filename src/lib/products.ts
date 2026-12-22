@@ -3,6 +3,22 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDb } from "./db";
 
+export const PRODUCT_CATEGORIES = ["women", "men", "accessories"] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
+export const PRODUCT_CATEGORY_LABELS: Record<ProductCategory, string> = {
+  women: "Women",
+  men: "Men",
+  accessories: "Accessories",
+};
+
+export function isProductCategory(value: unknown): value is ProductCategory {
+  return (
+    typeof value === "string" &&
+    (PRODUCT_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
 export type Product = {
   slug: string;
   sku: string;
@@ -10,20 +26,34 @@ export type Product = {
   price: number;
   sizes: readonly string[];
   description: string;
+  /** One of "women", "men", "accessories". Nullable for legacy rows. */
+  category?: ProductCategory;
   /** Placeholder swatch gradient, shown whenever a product has no photograph. */
   swatch: readonly [string, string];
   /** Falls back to the swatch gradient when absent. */
   image?: string;
   /**
-   * Every shot for the gallery, primary first. A product with a single image
-   * still yields a one-entry array, so the detail page renders as it always has.
+   * Every shot for the gallery, primary first, as plain image URLs — kept for
+   * code paths that can only render images (product cards, OpenGraph tags). A
+   * product with a single image still yields a one-entry array.
    */
   images: string[];
+  /**
+   * The full media list for the detail-page gallery, primary first. Gallery
+   * entries can be videos as well as images; the primary (if any) is always
+   * an image.
+   */
+  media: ProductMedia[];
+};
+
+export type ProductMedia = {
+  url: string;
+  kind: "image" | "video";
 };
 
 /** The catalog columns — deliberately never `SELECT *`, so the image bytes stay behind. */
 export const PRODUCT_COLUMNS = `p.id, p.slug, p.sku, p.name, p.price_cents, p.sizes, p.description,
-       p.swatch_start, p.swatch_end, p.image_url,
+       p.swatch_start, p.swatch_end, p.image_url, p.category,
        i.product_id IS NOT NULL AS has_upload,
        CAST(UNIX_TIMESTAMP(i.updated_at) AS UNSIGNED) AS image_version`;
 
@@ -38,6 +68,7 @@ export type ProductRow = RowDataPacket & {
   swatch_start: string;
   swatch_end: string;
   image_url: string | null;
+  category: string | null;
   has_upload: number;
   image_version: number | null;
 };
@@ -75,6 +106,8 @@ export function galleryImageUrl(imageId: string): string {
 export type GalleryImage = {
   id: string;
   url: string;
+  kind: "image" | "video";
+  contentType: string;
 };
 
 /**
@@ -88,8 +121,10 @@ export async function getGalleryImages(
   const byProduct = new Map<string, GalleryImage[]>();
   if (productIds.length === 0) return byProduct;
 
-  const [rows] = await getDb().query<(RowDataPacket & { id: string; product_id: string })[]>(
-    `SELECT id, product_id
+  const [rows] = await getDb().query<
+    (RowDataPacket & { id: string; product_id: string; content_type: string })[]
+  >(
+    `SELECT id, product_id, content_type
      FROM product_gallery_images
      WHERE product_id IN (?)
      ORDER BY position ASC, created_at ASC`,
@@ -98,7 +133,12 @@ export async function getGalleryImages(
 
   for (const row of rows) {
     const images = byProduct.get(row.product_id) ?? [];
-    images.push({ id: row.id, url: galleryImageUrl(row.id) });
+    images.push({
+      id: row.id,
+      url: galleryImageUrl(row.id),
+      kind: row.content_type.startsWith("video/") ? "video" : "image",
+      contentType: row.content_type,
+    });
     byProduct.set(row.product_id, images);
   }
   return byProduct;
@@ -106,9 +146,13 @@ export async function getGalleryImages(
 
 function toProduct(row: ProductRow, gallery: GalleryImage[] = []): Product {
   const primary = productImageUrl(row);
-  const galleryUrls = gallery.map((shot) => shot.url);
-  const images = primary ? [primary, ...galleryUrls] : galleryUrls;
-  // A product uploaded with gallery shots but no main photo still gets a cover.
+  const media: ProductMedia[] = [
+    ...(primary ? [{ url: primary, kind: "image" as const }] : []),
+    ...gallery.map((shot) => ({ url: shot.url, kind: shot.kind })),
+  ];
+  // A product uploaded with gallery shots but no main photo still gets a cover —
+  // but only an image can stand in; a video is never a cover.
+  const images = media.filter((entry) => entry.kind === "image").map((entry) => entry.url);
   const image = images[0];
 
   return {
@@ -118,9 +162,11 @@ function toProduct(row: ProductRow, gallery: GalleryImage[] = []): Product {
     price: row.price_cents / 100,
     sizes: parseSizes(row.sizes),
     description: row.description,
+    category: isProductCategory(row.category) ? row.category : undefined,
     swatch: [row.swatch_start, row.swatch_end],
     image,
     images,
+    media,
   };
 }
 

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createProductAction, updateProductAction } from "@/app/actions/admin";
 import type { AdminProduct } from "@/lib/products-admin";
+import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS } from "@/lib/products";
 import { AuthField } from "./AuthField";
 import { AuthAlert } from "./AuthAlert";
 import { AuthSubmitButton } from "./AuthSubmitButton";
@@ -111,7 +112,9 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
 }
 
 function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"] }) {
-  const [previews, setPreviews] = useState<{ name: string; url: string }[]>([]);
+  const [previews, setPreviews] = useState<
+    { name: string; url: string; kind: "image" | "video" }[]
+  >([]);
   const [removed, setRemoved] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -136,6 +139,7 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
         <div className="mt-2 flex flex-wrap gap-3">
           {currentImages.map((shot) => {
             const isRemoved = removed.has(shot.id);
+            const borderClass = isRemoved ? "border-red-400 opacity-30" : "border-hairline";
             return (
               <label key={shot.id} className="relative block cursor-pointer">
                 <input
@@ -146,14 +150,22 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
                   onChange={() => toggleRemoved(shot.id)}
                   className="sr-only"
                 />
-                {/* eslint-disable-next-line @next/next/no-img-element -- raw upload thumbnail, not a layout image */}
-                <img
-                  src={shot.url}
-                  alt=""
-                  className={`h-16 w-16 border object-cover transition-opacity ${
-                    isRemoved ? "border-red-400 opacity-30" : "border-hairline"
-                  }`}
-                />
+                {shot.kind === "video" ? (
+                  <video
+                    src={shot.url}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className={`h-16 w-16 border bg-black object-cover transition-opacity ${borderClass}`}
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- raw upload thumbnail, not a layout image
+                  <img
+                    src={shot.url}
+                    alt=""
+                    className={`h-16 w-16 border object-cover transition-opacity ${borderClass}`}
+                  />
+                )}
                 <span
                   className={`absolute inset-x-0 bottom-0 bg-background/80 py-0.5 text-center text-[9px] tracking-wide-xl uppercase ${
                     isRemoved ? "text-red-300" : "text-foreground/80"
@@ -169,16 +181,28 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
 
       {previews.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-3">
-          {previews.map((preview) => (
-            // eslint-disable-next-line @next/next/no-img-element -- object URL preview, not a layout image
-            <img
-              key={preview.url}
-              src={preview.url}
-              alt=""
-              title={preview.name}
-              className="h-16 w-16 border border-gold/60 object-cover"
-            />
-          ))}
+          {previews.map((preview) =>
+            preview.kind === "video" ? (
+              <video
+                key={preview.url}
+                src={preview.url}
+                title={preview.name}
+                muted
+                playsInline
+                preload="metadata"
+                className="h-16 w-16 border border-gold/60 bg-black object-cover"
+              />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- object URL preview, not a layout image
+              <img
+                key={preview.url}
+                src={preview.url}
+                alt=""
+                title={preview.name}
+                className="h-16 w-16 border border-gold/60 object-cover"
+              />
+            )
+          )}
         </div>
       )}
 
@@ -191,7 +215,7 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
         </label>
         <span className="truncate text-sm text-muted">
           {previews.length > 0
-            ? `${previews.length} new image${previews.length === 1 ? "" : "s"} selected`
+            ? `${previews.length} new file${previews.length === 1 ? "" : "s"} selected`
             : "No files chosen"}
         </span>
       </div>
@@ -199,17 +223,24 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
         id="galleryImages"
         name="galleryImages"
         type="file"
-        accept="image/*"
+        accept="image/*,video/*"
         multiple
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
-          setPreviews(files.map((file) => ({ name: file.name, url: URL.createObjectURL(file) })));
+          setPreviews(
+            files.map((file) => ({
+              name: file.name,
+              url: URL.createObjectURL(file),
+              kind: file.type.startsWith("video/") ? "video" : "image",
+            }))
+          );
         }}
         className="sr-only"
       />
       <p className="mt-2 text-xs text-muted">
-        Extra shots shown after the main image. Select several at once — up to 8 per save, 6MB
-        each.{currentImages.length > 0 && " New images are added after the current ones."}
+        Extra shots and videos shown after the main image. Select several at once — up to 8 per
+        save, 6MB per image and 25MB per video.
+        {currentImages.length > 0 && " New files are added after the current ones."}
       </p>
     </div>
   );
@@ -239,6 +270,28 @@ export function AdminProductForm({ product }: { product?: AdminProduct }) {
         required
         defaultValue={product?.price}
       />
+      <div className="md:col-span-2">
+        <label className={labelClassName} htmlFor="category">
+          Category
+        </label>
+        <select
+          id="category"
+          name="category"
+          required
+          defaultValue={product?.category ?? ""}
+          className={inputClassName}
+        >
+          <option value="" disabled>
+            Select a category…
+          </option>
+          {PRODUCT_CATEGORIES.map((value) => (
+            <option key={value} value={value}>
+              {PRODUCT_CATEGORY_LABELS[value]}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div className="md:col-span-2">
         <label className={labelClassName} htmlFor="sizes">
           Sizes

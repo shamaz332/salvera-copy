@@ -12,12 +12,14 @@ import {
   updateProduct,
   type ProductInput,
 } from "@/lib/products-admin";
+import { isProductCategory } from "@/lib/products";
 
 export type ProductFormState = {
   error: string | null;
 };
 
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const MAX_GALLERY_UPLOADS = 8;
 // The whole form has to fit under the server action body limit in next.config.ts.
 const MAX_TOTAL_UPLOAD_BYTES = 28 * 1024 * 1024;
@@ -54,6 +56,7 @@ async function parseProductForm(
   const price = Number(formData.get("price") ?? 0);
   const sizes = parseSizes(String(formData.get("sizes") ?? ""));
   const description = String(formData.get("description") ?? "").trim();
+  const categoryRaw = String(formData.get("category") ?? "").trim();
   const swatchStart = String(formData.get("swatchStart") ?? "").trim();
   const swatchEnd = String(formData.get("swatchEnd") ?? "").trim();
   const imageFile = formData.get("image");
@@ -89,6 +92,11 @@ async function parseProductForm(
     return { error: fail("Provide both swatch colors.") };
   }
 
+  if (!isProductCategory(categoryRaw)) {
+    return { error: fail("Pick a category — Women, Men or Accessories.") };
+  }
+  const category = categoryRaw;
+
   let image: ProductInput["image"];
   if (imageFile instanceof File && imageFile.size > 0) {
     if (!imageFile.type.startsWith("image/")) {
@@ -111,11 +119,18 @@ async function parseProductForm(
 
   const galleryImages: ProductInput["galleryImages"] = [];
   for (const file of galleryFiles) {
-    if (!file.type.startsWith("image/")) {
-      return { error: fail(`"${file.name}" is not an image file.`) };
+    const isImage = file.type.startsWith("image/");
+    const isVideo = file.type.startsWith("video/");
+    if (!isImage && !isVideo) {
+      return { error: fail(`"${file.name}" is not an image or video file.`) };
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      return { error: fail(`"${file.name}" is larger than 6MB.`) };
+    const limit = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (file.size > limit) {
+      return {
+        error: fail(
+          `"${file.name}" is larger than ${isVideo ? "25MB" : "6MB"}.`
+        ),
+      };
     }
     galleryImages.push({
       bytes: Buffer.from(await file.arrayBuffer()),
@@ -140,6 +155,7 @@ async function parseProductForm(
       price,
       sizes,
       description,
+      category,
       swatchStart,
       swatchEnd,
       image,

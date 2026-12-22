@@ -5,10 +5,12 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { getDb } from "./db";
 import {
   getGalleryImages,
+  isProductCategory,
   PRODUCT_COLUMNS,
   parseSizes,
   productImageUrl,
   type GalleryImage,
+  type ProductCategory,
   type ProductRow,
 } from "./products";
 
@@ -24,6 +26,7 @@ export type ProductInput = {
   price: number;
   sizes: string[];
   description: string;
+  category: ProductCategory;
   swatchStart: string;
   swatchEnd: string;
   image?: ProductImageUpload;
@@ -43,6 +46,7 @@ export type AdminProduct = {
   price: number;
   sizes: string[];
   description: string;
+  category?: ProductCategory;
   swatchStart: string;
   swatchEnd: string;
   imageUrl?: string;
@@ -74,6 +78,7 @@ function toAdminProduct(row: ProductRow, gallery: GalleryImage[] = []): AdminPro
     price: row.price_cents / 100,
     sizes: parseSizes(row.sizes),
     description: row.description,
+    category: isProductCategory(row.category) ? row.category : undefined,
     swatchStart: row.swatch_start,
     swatchEnd: row.swatch_end,
     imageUrl: productImageUrl(row),
@@ -207,8 +212,8 @@ export async function createProduct(input: ProductInput): Promise<string> {
   try {
     await getDb().execute<ResultSetHeader>(
       `INSERT INTO products
-         (id, slug, sku, name, price_cents, sizes, description, swatch_start, swatch_end, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, slug, sku, name, price_cents, sizes, description, category, swatch_start, swatch_end, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.slug,
@@ -217,6 +222,7 @@ export async function createProduct(input: ProductInput): Promise<string> {
         Math.round(input.price * 100),
         JSON.stringify(input.sizes),
         input.description,
+        input.category,
         input.swatchStart,
         input.swatchEnd,
         position,
@@ -247,7 +253,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
     await getDb().execute<ResultSetHeader>(
       `UPDATE products
        SET slug = ?, sku = ?, name = ?, price_cents = ?, sizes = ?,
-           description = ?, swatch_start = ?, swatch_end = ?
+           description = ?, category = ?, swatch_start = ?, swatch_end = ?
        WHERE id = ?`,
       [
         input.slug,
@@ -256,6 +262,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
         Math.round(input.price * 100),
         JSON.stringify(input.sizes),
         input.description,
+        input.category,
         input.swatchStart,
         input.swatchEnd,
         id,

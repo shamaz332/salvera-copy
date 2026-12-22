@@ -99,12 +99,23 @@ async function run() {
       swatch_start VARCHAR(16) NOT NULL,
       swatch_end VARCHAR(16) NOT NULL,
       image_url VARCHAR(512) NULL,
+      category VARCHAR(32) NULL,
       position INT NOT NULL DEFAULT 0,
       created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
       updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
       UNIQUE KEY products_slug_unique (slug),
-      KEY products_position_index (position)
+      KEY products_position_index (position),
+      KEY products_category_index (category)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `);
+
+  // Added after the products table was already in production, same pattern as
+  // the users.email_verified_at migration above.
+  await pool.execute(`
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(32) NULL AFTER image_url;
+  `);
+  await pool.execute(`
+    ALTER TABLE products ADD INDEX IF NOT EXISTS products_category_index (category);
   `);
 
   // Uploaded photos live in their own table so the catalog queries that run on

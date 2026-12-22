@@ -23,7 +23,16 @@ export const whatsappUrl = `https://wa.me/${siteConfig.whatsappNumber}`;
 
 export const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Collection", href: "/collection" },
+  {
+    label: "Collection",
+    href: "/collection",
+    children: [
+      { label: "All", href: "/collection" },
+      { label: "Women", href: "/collection?category=women" },
+      { label: "Men", href: "/collection?category=men" },
+      { label: "Accessories", href: "/collection?category=accessories" },
+    ],
+  },
   { label: "Styling", href: "/styling" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },

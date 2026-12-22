@@ -117,16 +117,41 @@ export function Header() {
 
           <div className="hidden items-center gap-8 lg:flex">
             <nav className="flex items-center gap-9">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="group relative py-1 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
-                >
-                  {link.label}
-                  <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-gold transition-transform duration-300 ease-out group-hover:scale-x-100" />
-                </Link>
-              ))}
+              {navLinks.map((link) =>
+                "children" in link && link.children ? (
+                  <div key={link.href} className="group/menu relative py-1">
+                    <Link
+                      href={link.href}
+                      className="group relative text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                    >
+                      {link.label}
+                      <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-gold transition-transform duration-300 ease-out group-hover:scale-x-100 group-hover/menu:scale-x-100" />
+                    </Link>
+                    <div className="invisible absolute left-1/2 top-full z-50 w-44 -translate-x-1/2 pt-3 opacity-0 transition-[opacity,visibility] duration-150 group-hover/menu:visible group-hover/menu:opacity-100 group-focus-within/menu:visible group-focus-within/menu:opacity-100">
+                      <div className="border border-hairline bg-background/95 py-2 shadow-xl backdrop-blur">
+                        {link.children.map((child) => (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            className="block px-4 py-2 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:bg-hairline/30 hover:text-gold"
+                          >
+                            {child.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="group relative py-1 text-xs tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                  >
+                    {link.label}
+                    <span className="absolute inset-x-0 -bottom-0.5 h-px origin-left scale-x-0 bg-gold transition-transform duration-300 ease-out group-hover:scale-x-100" />
+                  </Link>
+                )
+              )}
             </nav>
             {authLink}
             <CartButton />
@@ -175,14 +200,29 @@ export function Header() {
           </div>
           <nav className="flex flex-col px-2 py-2">
             {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={closeMenu}
-                className="px-4 py-3.5 text-sm tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
-              >
-                {link.label}
-              </Link>
+              <div key={link.href}>
+                <Link
+                  href={link.href}
+                  onClick={closeMenu}
+                  className="block px-4 py-3.5 text-sm tracking-wide-xl uppercase text-foreground/80 transition-colors hover:text-gold"
+                >
+                  {link.label}
+                </Link>
+                {"children" in link && link.children && (
+                  <div className="flex flex-col border-l border-hairline/60 ml-4 pl-2 mb-1">
+                    {link.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        onClick={closeMenu}
+                        className="px-4 py-2 text-xs tracking-wide-xl uppercase text-muted transition-colors hover:text-gold"
+                      >
+                        {child.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
             <div className="mt-2 border-t border-hairline pt-2">
               {user ? (
