@@ -141,12 +141,29 @@ async function run() {
       id CHAR(36) NOT NULL PRIMARY KEY,
       product_id CHAR(36) NOT NULL,
       position INT NOT NULL DEFAULT 0,
-      content_type VARCHAR(100) NOT NULL,
-      bytes LONGBLOB NOT NULL,
+      content_type VARCHAR(100) NULL,
+      bytes LONGBLOB NULL,
+      url VARCHAR(1024) NULL,
       created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
       KEY product_gallery_images_product_index (product_id, position),
       CONSTRAINT product_gallery_images_product_id_fk FOREIGN KEY (product_id) REFERENCES products (id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  `);
+
+  // Gallery rows can now carry a URL (image/video hosted on Hostinger file
+  // manager, say) instead of bytes — the content_type is derived from the URL
+  // when none is stored, and the admin pastes the URL rather than uploading
+  // through the server action, which keeps a 25 MB video from hitting the
+  // 4.5 MB serverless body cap.
+  await pool.execute(`
+    ALTER TABLE product_gallery_images
+      ADD COLUMN IF NOT EXISTS url VARCHAR(1024) NULL AFTER bytes;
+  `);
+  await pool.execute(`
+    ALTER TABLE product_gallery_images MODIFY COLUMN bytes LONGBLOB NULL;
+  `);
+  await pool.execute(`
+    ALTER TABLE product_gallery_images MODIFY COLUMN content_type VARCHAR(100) NULL;
   `);
 
   await pool.execute(`

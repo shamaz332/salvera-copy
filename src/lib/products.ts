@@ -110,6 +110,15 @@ export type GalleryImage = {
   contentType: string;
 };
 
+const VIDEO_EXTENSIONS = /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i;
+
+/** Pick the right kind from a stored content_type or, when we only have a URL, the extension. */
+function inferKind(contentType: string | null, url: string): "image" | "video" {
+  if (contentType?.startsWith("video/")) return "video";
+  if (contentType?.startsWith("image/")) return "image";
+  return VIDEO_EXTENSIONS.test(url) ? "video" : "image";
+}
+
 /**
  * Gallery shots for each of the given products, keyed by product id, in display
  * order. One query for the whole batch so the collection page doesn't fan out a
@@ -122,9 +131,14 @@ export async function getGalleryImages(
   if (productIds.length === 0) return byProduct;
 
   const [rows] = await getDb().query<
-    (RowDataPacket & { id: string; product_id: string; content_type: string })[]
+    (RowDataPacket & {
+      id: string;
+      product_id: string;
+      content_type: string | null;
+      url: string | null;
+    })[]
   >(
-    `SELECT id, product_id, content_type
+    `SELECT id, product_id, content_type, url
      FROM product_gallery_images
      WHERE product_id IN (?)
      ORDER BY position ASC, created_at ASC`,
@@ -133,11 +147,15 @@ export async function getGalleryImages(
 
   for (const row of rows) {
     const images = byProduct.get(row.product_id) ?? [];
+    // A stored url wins over the bytes route — admins paste Hostinger URLs for
+    // anything large.
+    const url = row.url ?? galleryImageUrl(row.id);
+    const kind = inferKind(row.content_type, url);
     images.push({
       id: row.id,
-      url: galleryImageUrl(row.id),
-      kind: row.content_type.startsWith("video/") ? "video" : "image",
-      contentType: row.content_type,
+      url,
+      kind,
+      contentType: row.content_type ?? (kind === "video" ? "video/mp4" : "image/*"),
     });
     byProduct.set(row.product_id, images);
   }

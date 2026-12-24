@@ -60,10 +60,15 @@ async function parseProductForm(
   const swatchStart = String(formData.get("swatchStart") ?? "").trim();
   const swatchEnd = String(formData.get("swatchEnd") ?? "").trim();
   const imageFile = formData.get("image");
+  const imageUrlRaw = String(formData.get("imageUrl") ?? "").trim();
   // An empty file input still submits one zero-byte entry, so drop those.
   const galleryFiles = formData
     .getAll("galleryImages")
     .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  const galleryUrls = String(formData.get("galleryUrls") ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
   const removeGalleryImageIds = formData
     .getAll("removeGalleryImage")
     .map((value) => String(value).trim())
@@ -143,8 +148,28 @@ async function parseProductForm(
     galleryImages.reduce((sum, upload) => sum + upload.bytes.byteLength, 0);
   if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
     return {
-      error: fail("These images add up to more than 28MB — upload them in smaller batches."),
+      error: fail("These files add up to more than 28MB — upload them in smaller batches, or paste a URL instead."),
     };
+  }
+
+  // Validate pasted URLs: http(s) only, at most 1024 chars (the column cap).
+  for (const url of galleryUrls) {
+    if (!/^https?:\/\/\S+$/i.test(url) || url.length > 1024) {
+      return { error: fail(`"${url.slice(0, 60)}…" is not a valid http(s) URL.`) };
+    }
+  }
+
+  let imageUrl: ProductInput["imageUrl"];
+  if (imageUrlRaw) {
+    if (!/^https?:\/\/\S+$/i.test(imageUrlRaw) || imageUrlRaw.length > 512) {
+      return { error: fail("Main image URL must be a valid http(s) URL.") };
+    }
+    imageUrl = imageUrlRaw;
+  }
+  // "clearImageUrl" is a hidden checkbox the form sends when the admin asked
+  // to wipe a previously-set URL. The field is only meaningful on edit.
+  if (!imageUrl && formData.get("clearImageUrl") === "1") {
+    imageUrl = null;
   }
 
   return {
@@ -159,7 +184,9 @@ async function parseProductForm(
       swatchStart,
       swatchEnd,
       image,
+      imageUrl,
       galleryImages,
+      galleryUrls,
       removeGalleryImageIds,
     },
   };

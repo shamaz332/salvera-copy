@@ -30,8 +30,16 @@ export type ProductInput = {
   swatchStart: string;
   swatchEnd: string;
   image?: ProductImageUpload;
-  /** New gallery shots, appended after the existing ones in upload order. */
+  /**
+   * External URL for the main image (set by pasting a link to a file hosted on
+   * Hostinger file manager, for example). null = clear it, undefined = leave it
+   * untouched.
+   */
+  imageUrl?: string | null;
+  /** New gallery shots uploaded as bytes, appended after existing ones. */
   galleryImages: ProductImageUpload[];
+  /** New gallery media referenced by URL, appended after uploaded shots. */
+  galleryUrls: string[];
   /** Gallery image ids the admin ticked for removal (edit only). */
   removeGalleryImageIds: string[];
 };
@@ -153,9 +161,10 @@ export async function getGalleryImage(
 
 async function saveGalleryImages(
   productId: string,
-  images: ProductImageUpload[]
+  images: ProductImageUpload[],
+  urls: string[]
 ): Promise<void> {
-  if (images.length === 0) return;
+  if (images.length === 0 && urls.length === 0) return;
 
   const [positions] = await getDb().execute<(RowDataPacket & { next_position: number })[]>(
     `SELECT COALESCE(MAX(position), -1) + 1 AS next_position
@@ -166,12 +175,21 @@ async function saveGalleryImages(
   let position = positions[0]?.next_position ?? 0;
 
   // One insert per photo: a single multi-row insert of several 6MB blobs could
-  // run past MySQL's max_allowed_packet.
+  // run past MySQL's max_allowed_packet. URL-only rows inline alongside — they
+  // keep the display order the admin saw in the form.
   for (const image of images) {
     await getDb().execute(
       `INSERT INTO product_gallery_images (id, product_id, position, content_type, bytes)
        VALUES (?, ?, ?, ?, ?)`,
       [randomUUID(), productId, position++, image.contentType, image.bytes]
+    );
+  }
+
+  for (const url of urls) {
+    await getDb().execute(
+      `INSERT INTO product_gallery_images (id, product_id, position, url)
+       VALUES (?, ?, ?, ?)`,
+      [randomUUID(), productId, position++, url]
     );
   }
 }
@@ -212,8 +230,8 @@ export async function createProduct(input: ProductInput): Promise<string> {
   try {
     await getDb().execute<ResultSetHeader>(
       `INSERT INTO products
-         (id, slug, sku, name, price_cents, sizes, description, category, swatch_start, swatch_end, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, slug, sku, name, price_cents, sizes, description, category, swatch_start, swatch_end, image_url, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.slug,
@@ -225,6 +243,7 @@ export async function createProduct(input: ProductInput): Promise<string> {
         input.category,
         input.swatchStart,
         input.swatchEnd,
+        input.imageUrl ?? null,
         position,
       ]
     );
@@ -236,7 +255,7 @@ export async function createProduct(input: ProductInput): Promise<string> {
   if (input.image) {
     await saveImage(id, input.image);
   }
-  await saveGalleryImages(id, input.galleryImages);
+  await saveGalleryImages(id, input.galleryImages, input.galleryUrls);
 
   return id;
 }
@@ -251,9 +270,12 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
 
   try {
     await getDb().execute<ResultSetHeader>(
+      // image_url only changes when the admin passed one (string) or cleared it
+      // (null) — undefined leaves it untouched.
       `UPDATE products
        SET slug = ?, sku = ?, name = ?, price_cents = ?, sizes = ?,
            description = ?, category = ?, swatch_start = ?, swatch_end = ?
+           ${input.imageUrl !== undefined ? ", image_url = ?" : ""}
        WHERE id = ?`,
       [
         input.slug,
@@ -265,6 +287,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
         input.category,
         input.swatchStart,
         input.swatchEnd,
+        ...(input.imageUrl !== undefined ? [input.imageUrl] : []),
         id,
       ]
     );
@@ -278,7 +301,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<bo
     await saveImage(id, input.image);
   }
   await removeGalleryImages(id, input.removeGalleryImageIds);
-  await saveGalleryImages(id, input.galleryImages);
+  await saveGalleryImages(id, input.galleryImages, input.galleryUrls);
 
   return true;
 }

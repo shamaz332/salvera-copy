@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { ProductImage } from "./ProductMedia";
 import { motion } from "motion/react";
 import type { Product } from "@/lib/products";
 import { useCart } from "@/context/CartContext";
@@ -50,7 +50,7 @@ export function ProductDetail({ product }: { product: Product }) {
                 className="h-full w-full bg-black object-cover"
               />
             ) : (
-              <Image
+              <ProductImage
                 key={shown.url}
                 src={shown.url}
                 alt={
@@ -127,7 +127,7 @@ export function ProductDetail({ product }: { product: Product }) {
                     </span>
                   </>
                 ) : (
-                  <Image
+                  <ProductImage
                     src={entry.url}
                     alt=""
                     fill

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import { ProductImage } from "./ProductMedia";
 import Link from "next/link";
 import type { Product } from "@/lib/products";
 
@@ -25,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
           {images.length > 0 ? (
             // Every shot stays mounted and crossfades, so switching never waits on a fetch.
             images.map((src, i) => (
-              <Image
+              <ProductImage
                 key={src}
                 src={src}
                 alt={i === 0 ? product.name : ""}

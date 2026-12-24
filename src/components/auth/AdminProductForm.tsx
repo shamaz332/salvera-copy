@@ -60,6 +60,7 @@ function SwatchField({
 function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
   const [preview, setPreview] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [urlValue, setUrlValue] = useState("");
 
   useEffect(() => {
     return () => {
@@ -67,7 +68,7 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
     };
   }, [preview]);
 
-  const shownImage = preview ?? currentImageUrl;
+  const shownImage = preview ?? (urlValue.trim() || currentImageUrl);
 
   return (
     <div className="md:col-span-2">
@@ -107,6 +108,31 @@ function ImageField({ currentImageUrl }: { currentImageUrl?: string }) {
         />
       </div>
       <p className="mt-2 text-xs text-muted">JPG or PNG, up to 6MB.</p>
+
+      <div className="mt-3">
+        <label className="text-[11px] tracking-wide-xl uppercase text-muted" htmlFor="imageUrl">
+          Or paste an image URL (Hostinger file manager)
+        </label>
+        <input
+          id="imageUrl"
+          name="imageUrl"
+          type="url"
+          placeholder="https://yourdomain.com/uploads/photo.jpg"
+          value={urlValue}
+          onChange={(e) => setUrlValue(e.target.value)}
+          className={inputClassName}
+        />
+        {currentImageUrl && !currentImageUrl.startsWith("/api/") && (
+          <label className="mt-2 flex items-center gap-2 text-xs text-muted">
+            <input type="checkbox" name="clearImageUrl" value="1" className="h-4 w-4" />
+            Clear the current URL
+          </label>
+        )}
+        <p className="mt-1 text-xs text-muted">
+          Upload the file to Hostinger, copy its public URL, and paste it here. Overrides any
+          uploaded photo.
+        </p>
+      </div>
     </div>
   );
 }
@@ -242,6 +268,26 @@ function GalleryField({ currentImages }: { currentImages: AdminProduct["gallery"
         save, 6MB per image and 25MB per video.
         {currentImages.length > 0 && " New files are added after the current ones."}
       </p>
+
+      <div className="mt-4">
+        <label
+          className="text-[11px] tracking-wide-xl uppercase text-muted"
+          htmlFor="galleryUrls"
+        >
+          Or paste gallery URLs (one per line)
+        </label>
+        <textarea
+          id="galleryUrls"
+          name="galleryUrls"
+          rows={3}
+          placeholder={"https://yourdomain.com/uploads/shot-1.jpg\nhttps://yourdomain.com/uploads/clip.mp4"}
+          className={inputClassName}
+        />
+        <p className="mt-1 text-xs text-muted">
+          Use this for files hosted on Hostinger (no size limit). Links ending in .mp4, .webm,
+          .mov, .m4v or .ogv are treated as videos.
+        </p>
+      </div>
     </div>
   );
 }
