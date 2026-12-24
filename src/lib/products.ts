@@ -3,21 +3,14 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { getDb } from "./db";
 
-export const PRODUCT_CATEGORIES = ["women", "men", "accessories"] as const;
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
-
-export const PRODUCT_CATEGORY_LABELS: Record<ProductCategory, string> = {
-  women: "Women",
-  men: "Men",
-  accessories: "Accessories",
-};
-
-export function isProductCategory(value: unknown): value is ProductCategory {
-  return (
-    typeof value === "string" &&
-    (PRODUCT_CATEGORIES as readonly string[]).includes(value)
-  );
-}
+export {
+  PRODUCT_CATEGORIES,
+  PRODUCT_CATEGORY_LABELS,
+  isProductCategory,
+  type ProductCategory,
+} from "./product-categories";
+import type { ProductCategory } from "./product-categories";
+import { isProductCategory } from "./product-categories";
 
 export type Product = {
   slug: string;

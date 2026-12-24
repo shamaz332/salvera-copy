@@ -20,11 +20,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      # --mirror pushes every branch and tag and prunes anything on the target
-      # that isn't here — the target repo ends up as an exact copy of this one.
-      - name: Mirror to salvera-copy
+      # --force pushes every branch and tag here to salvera-copy, so the copy
+      # tracks this repo even after a rebase. No --mirror: branches on the
+      # target that don't exist here (e.g. the old master) are left alone.
+      - name: Push every branch and tag to salvera-copy
         env:
           MIRROR_PAT: ${{ secrets.MIRROR_PAT }}
         run: |
-          git push --mirror \
-            "https://x-access-token:${MIRROR_PAT}@github.com/shamaz332/salvera-copy.git"
+          REMOTE="https://x-access-token:${MIRROR_PAT}@github.com/shamaz332/salvera-copy.git"
+          git push --force --all "$REMOTE"
+          git push --force --tags "$REMOTE"

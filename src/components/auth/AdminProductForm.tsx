@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { createProductAction, updateProductAction } from "@/app/actions/admin";
 import type { AdminProduct } from "@/lib/products-admin";
-import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS } from "@/lib/products";
+import { PRODUCT_CATEGORIES, PRODUCT_CATEGORY_LABELS } from "@/lib/product-categories";
 import { AuthField } from "./AuthField";
 import { AuthAlert } from "./AuthAlert";
 import { AuthSubmitButton } from "./AuthSubmitButton";
