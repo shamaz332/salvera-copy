@@ -1,0 +1,30 @@
+name: Mirror to salvera-copy
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  delete:
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-salvera-copy
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # --mirror pushes every branch and tag and prunes anything on the target
+      # that isn't here — the target repo ends up as an exact copy of this one.
+      - name: Mirror to salvera-copy
+        env:
+          MIRROR_PAT: ${{ secrets.MIRROR_PAT }}
+        run: |
+          git push --mirror \
+            "https://x-access-token:${MIRROR_PAT}@github.com/shamaz332/salvera-copy.git"
